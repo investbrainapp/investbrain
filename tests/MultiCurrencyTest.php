@@ -10,6 +10,7 @@ use App\Models\BackupImport;
 use App\Models\Currency;
 use App\Models\CurrencyRate;
 use App\Models\DailyChange;
+use App\Models\Dividend;
 use App\Models\Holding;
 use App\Models\Portfolio;
 use App\Models\Transaction;
@@ -20,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Investbrain\Frankfurter\Frankfurter;
+use Investbrain\Frankfurter\FrankfurterClient;
 use Mockery;
 
 class MultiCurrencyTest extends TestCase
@@ -38,7 +40,7 @@ class MultiCurrencyTest extends TestCase
 
     public function test_perists_rates_that_after_historic_lookup()
     {
-        $mockClient = Mockery::mock(\Investbrain\Frankfurter\FrankfurterClient::class);
+        $mockClient = Mockery::mock(FrankfurterClient::class);
 
         Frankfurter::shouldReceive('setSymbols')
             ->andReturn($mockClient);
@@ -91,6 +93,31 @@ class MultiCurrencyTest extends TestCase
         $count = CurrencyRate::count('date');
 
         $this->assertEquals(1098, $count);
+    }
+
+    public function test_rate_requests_are_limited_to_the_dates_frankfurter_has(): void
+    {
+        Frankfurter::expects('setSymbols')->andReturnSelf();
+        Frankfurter::expects('timeSeries')
+            ->withArgs(fn ($start, $end) => $start->toDateString() === '1999-01-04' && $end->toDateString() === now()->toDateString())
+            ->andReturn(['rates' => []]);
+
+        CurrencyRate::timeSeriesRates('ZZZ', '1000-01-01', now()->addYears(5));
+    }
+
+    public function test_base_currency_rates_are_limited_to_the_dates_frankfurter_has(): void
+    {
+        $rates = CurrencyRate::timeSeriesRates(config('investbrain.base_currency'), '1000-01-01', now()->addYears(5));
+
+        $this->assertSame('1999-01-04', array_key_first($rates));
+        $this->assertSame(now()->toDateString(), array_key_last($rates));
+    }
+
+    public function test_no_rates_are_requested_for_a_range_entirely_in_the_future(): void
+    {
+        Frankfurter::shouldReceive('timeSeries')->never();
+
+        $this->assertSame([], CurrencyRate::timeSeriesRates('ZZZ', now()->addDays(2), now()->addDays(5)));
     }
 
     public function test_can_convert_currency_to_base()
@@ -174,7 +201,7 @@ class MultiCurrencyTest extends TestCase
     public function test_can_get_historic_exchange_rates()
     {
 
-        $mockClient = Mockery::mock(\Investbrain\Frankfurter\FrankfurterClient::class);
+        $mockClient = Mockery::mock(FrankfurterClient::class);
 
         Frankfurter::shouldReceive('setSymbols')
             ->andReturn($mockClient);
@@ -224,8 +251,9 @@ class MultiCurrencyTest extends TestCase
         Frankfurter::expects('timeSeries')
             ->andReturn(['rates' => $results]);
 
+        // every day from the start date is returned, including the first
         $result = CurrencyRate::timeSeriesRates('ZZZ', $start, $end);
-        $this->assertEquals(count($period) - 1, count($result));
+        $this->assertEquals(count($period), count($result));
 
         $result = CurrencyRate::all();
         $this->assertEquals(count($period), count($result));
@@ -320,7 +348,7 @@ class MultiCurrencyTest extends TestCase
 
     public function test_can_handle_aliases_for_historic_rates()
     {
-        $mockClient = Mockery::mock(\Investbrain\Frankfurter\FrankfurterClient::class);
+        $mockClient = Mockery::mock(FrankfurterClient::class);
 
         Frankfurter::shouldReceive('setSymbols')
             ->andReturn($mockClient);
@@ -521,7 +549,8 @@ class MultiCurrencyTest extends TestCase
             ->getPortfolioMetrics();
 
         $this->assertEqualsWithDelta(1001.79, $metrics->get('total_cost_basis'), 0.01);
-        $this->assertEqualsWithDelta(381.73, $metrics->get('realized_gain_dollars'), 0.01);
+        // the shares sold cost what they did in USD on the day they were bought, not the day they were sold
+        $this->assertEqualsWithDelta(363.41, $metrics->get('realized_gain_dollars'), 0.01);
         $this->assertEqualsWithDelta(1567.76, $metrics->get('total_market_value'), 0.01);
 
         // switch user display currency
@@ -535,7 +564,7 @@ class MultiCurrencyTest extends TestCase
             ->getPortfolioMetrics();
 
         $this->assertEqualsWithDelta(847.6, $metrics->get('total_cost_basis'), 0.01);
-        $this->assertEqualsWithDelta(339.1, $metrics->get('realized_gain_dollars'), 0.01);
+        $this->assertEqualsWithDelta(322.24, $metrics->get('realized_gain_dollars'), 0.01);
         $this->assertEqualsWithDelta(1332.59, $metrics->get('total_market_value'), 0.01);
     }
 
@@ -569,33 +598,14 @@ class MultiCurrencyTest extends TestCase
         $this->assertEqualsWithDelta($metrics->get('realized_gain_dollars'), $dailyChange->last()->realized_gain_dollars, 0.01);
         $this->assertEqualsWithDelta($metrics->get('total_market_value') - $metrics->get('total_cost_basis'), $dailyChange->last()->total_market_gain, 0.01);
 
-        // add currency rates
-        $rates = collect([[
-            'currency' => 'GBP',
-            'rate' => .88,
-            'date' => $fiveWeeksAgo,
-        ], [
-            'currency' => 'GBP',
-            'rate' => .88,
-            'date' => $fiveDaysAgo,
-        ], [
-            'currency' => 'GBP',
-            'rate' => .88,
-            'date' => $monthAgo,
-        ], [
-            'currency' => 'GBP',
-            'rate' => .88,
-            'date' => now()->subDay()->toDateString(),
-        ], [
-            'currency' => 'GBP',
-            'rate' => .88,
-            'date' => now()->toDateString(),
-        ], [
-            'currency' => 'GBP',
-            'rate' => .88,
-            'date' => now()->addDay()->toDateString(),
-        ]]);
-        $rates->each(fn ($rate) => CurrencyRate::create($rate));
+        // add a rate for every calendar day, as the daily currency refresh does in production
+        foreach (CarbonPeriod::create($fiveWeeksAgo, now()->addDay()) as $date) {
+            CurrencyRate::create([
+                'currency' => 'GBP',
+                'rate' => .88,
+                'date' => $date->toDateString(),
+            ]);
+        }
 
         // switch user display currency
         $user->options = array_merge($user->options ?? [], [
@@ -620,6 +630,11 @@ class MultiCurrencyTest extends TestCase
     public function test_multi_currency_import_calculates_correct_holding_data(): void
     {
         $this->actingAs($user = User::factory()->create());
+
+        Artisan::call('db:seed', [
+            '--class' => CurrencySeeder::class,
+            '--force' => true,
+        ]);
 
         Frankfurter::expects('setSymbols')
             ->zeroOrMoreTimes()
@@ -657,5 +672,82 @@ class MultiCurrencyTest extends TestCase
         $this->assertContains('BP.L', $user->holdings->pluck('symbol'));
         $this->assertEquals(17, $user->holdings->sum('quantity'));
         $this->assertEqualsWithDelta(371.42, $user->holdings->sum('average_cost_basis'), 0.01);
+    }
+
+    public function test_portfolio_metrics_count_same_day_transactions_once(): void
+    {
+        $this->actingAs(User::factory()->create(['options' => ['display_currency' => 'EUR']]));
+
+        $portfolio = Portfolio::factory()->create();
+
+        $firstPurchase = now()->subMonths(2)->toDateString();
+        $secondPurchase = now()->subMonth()->toDateString();
+
+        CurrencyRate::create(['currency' => 'EUR', 'rate' => 0.9, 'date' => $firstPurchase]);
+        CurrencyRate::create(['currency' => 'EUR', 'rate' => 0.8, 'date' => $secondPurchase]);
+
+        Transaction::factory()->buy(10)->costBasis(100)->date($firstPurchase)->portfolio($portfolio->id)->symbol('ACME')->create();
+        Transaction::factory()->buy(10)->costBasis(120)->date($secondPurchase)->portfolio($portfolio->id)->symbol('ACME')->create();
+
+        // sold the same day as the second purchase, at the average cost basis of 110
+        Transaction::factory()->sell(5)->salePrice(150)->date($secondPurchase)->portfolio($portfolio->id)->symbol('ACME')->create();
+
+        $metrics = Holding::query()->portfolio($portfolio->id)->getPortfolioMetrics();
+
+        // (150 - 110) * 5 at the 0.8 rate on the day of the sale
+        $this->assertEqualsWithDelta(160, $metrics->get('realized_gain_dollars'), 0.01);
+
+        // purchases cost 10 * 100 * 0.9 + 10 * 120 * 0.8 = 1860 for 20 shares, of which 15 are still owned
+        $this->assertEqualsWithDelta(1395, $metrics->get('total_cost_basis'), 0.01);
+    }
+
+    public function test_portfolio_metrics_convert_cost_basis_at_the_rates_shares_still_owned_were_bought_at(): void
+    {
+        $this->actingAs(User::factory()->create(['options' => ['display_currency' => 'EUR']]));
+
+        $portfolio = Portfolio::factory()->create();
+
+        $firstPurchase = now()->subMonths(3)->toDateString();
+        $soldOut = now()->subMonths(2)->toDateString();
+        $secondPurchase = now()->subMonth()->toDateString();
+
+        CurrencyRate::create(['currency' => 'EUR', 'rate' => 0.9, 'date' => $firstPurchase]);
+        CurrencyRate::create(['currency' => 'EUR', 'rate' => 0.85, 'date' => $soldOut]);
+        CurrencyRate::create(['currency' => 'EUR', 'rate' => 0.8, 'date' => $secondPurchase]);
+
+        Transaction::factory()->buy(10)->costBasis(100)->date($firstPurchase)->portfolio($portfolio->id)->symbol('ACME')->create();
+        Transaction::factory()->sell(10)->salePrice(150)->date($soldOut)->portfolio($portfolio->id)->symbol('ACME')->create();
+        Transaction::factory()->buy(10)->costBasis(120)->date($secondPurchase)->portfolio($portfolio->id)->symbol('ACME')->create();
+
+        $metrics = Holding::query()->portfolio($portfolio->id)->getPortfolioMetrics();
+
+        // only the shares bought after selling out count, at the 0.8 rate they were bought at
+        $this->assertEqualsWithDelta(960, $metrics->get('total_cost_basis'), 0.01);
+    }
+
+    public function test_portfolio_metrics_convert_dividends_at_the_rate_on_the_dividend_date(): void
+    {
+        $this->actingAs(User::factory()->create(['options' => ['display_currency' => 'EUR']]));
+
+        $portfolio = Portfolio::factory()->create();
+
+        Transaction::factory()->buy(10)->yearsAgo()->portfolio($portfolio->id)->symbol('ACME')->create();
+
+        $dividend = Dividend::create([
+            'symbol' => 'ACME',
+            'date' => now()->subMonth()->toDateString(),
+            'dividend_amount' => 2,
+        ]);
+
+        // stored the way rates from the currency provider are, as plain dates
+        CurrencyRate::insert([
+            'currency' => 'EUR',
+            'rate' => 0.5,
+            'date' => $dividend->date->toDateString(),
+        ]);
+
+        $metrics = Holding::query()->portfolio($portfolio->id)->getPortfolioMetrics();
+
+        $this->assertEqualsWithDelta(10 * 2 * 0.5, $metrics->get('total_dividends_earned'), 0.01);
     }
 }

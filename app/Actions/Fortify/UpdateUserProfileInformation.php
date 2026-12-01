@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Traits\WithTrimStrings;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
 
@@ -22,11 +23,20 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      */
     public function update(User $user, array $input): void
     {
+        // emails are stored in lower case; normalise first so the unique check and change detection agree
+        if (is_string($input['email'] ?? null)) {
+            $input['email'] = Str::lower(trim($input['email']));
+        }
+
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'photo' => ['nullable', 'mimes:jpg,jpeg,png', 'max:1024'],
         ])->validateWithBag('updateProfileInformation');
+
+        // password reset links go to this address, so a new one needs a recent password confirmation;
+        // checked here as well as in the profile form because Fortify's own profile route also calls this
+        abort_if($input['email'] !== $user->email && ! $this->passwordWasRecentlyConfirmed(), 403);
 
         if (isset($input['photo'])) {
             $user->updateProfilePhoto($input['photo']);
@@ -41,6 +51,14 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 'email' => $input['email'],
             ])->save();
         }
+    }
+
+    /**
+     * Determine if the user confirmed their password within the password timeout, as ConfirmsPasswords does.
+     */
+    protected function passwordWasRecentlyConfirmed(): bool
+    {
+        return (time() - session('auth.password_confirmed_at', 0)) < config('auth.password_timeout', 900);
     }
 
     /**

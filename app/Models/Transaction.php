@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Pipeline;
 
 class Transaction extends Model
@@ -24,6 +25,12 @@ class Transaction extends Model
     use HasFactory;
     use HasMarketData;
     use HasUuids;
+
+    /**
+     * The earliest date a transaction can have. Daily performance, price history and currency rates
+     * are all built day by day from a portfolio's first transaction, so an ancient date would make them enormous.
+     */
+    public const EARLIEST_DATE = '1970-01-01';
 
     protected $fillable = [
         'symbol',
@@ -143,9 +150,62 @@ class Transaction extends Model
         return $query->whereDate('date', '<=', $date);
     }
 
-    public function scopeMyTransactions(): Builder
+    /**
+     * Oldest first, with a day's purchases ahead of its sales so shares bought and sold the same day
+     * are owned before they're sold
+     */
+    public function scopeInTradingOrder($query): Builder
     {
-        return $this->whereHas('portfolio', function ($query) {
+        return $query->orderByRaw(self::dateSql('transactions.date'))
+            ->orderByRaw("CASE WHEN transactions.transaction_type = 'BUY' THEN 0 ELSE 1 END")
+            ->orderBy('transactions.created_at');
+    }
+
+    /**
+     * Quantity of a transaction as SQL, positive for a buy and negative for a sale. Summed over a
+     * holding's transactions it gives the shares owned.
+     */
+    public static function signedQuantitySql(): string
+    {
+        return "CASE transactions.transaction_type WHEN 'BUY' THEN transactions.quantity WHEN 'SELL' THEN -transactions.quantity ELSE 0 END";
+    }
+
+    /**
+     * The calendar date of a date column as SQL.
+     *
+     * SQLite has no date type, and the same table can hold 'Y-m-d' and 'Y-m-d H:i:s' text depending
+     * on whether the row was written by Eloquent or as a plain string, so comparing columns as text
+     * fails on the same day. PostgreSQL stores real dates, so the column is left bare to keep its index.
+     */
+    public static function dateSql(string $column): string
+    {
+        return DB::connection()->getDriverName() === 'sqlite' ? "DATE({$column})" : $column;
+    }
+
+    /**
+     * Adds the gain per share: the sale price for a sale, otherwise the current market value, less the cost basis
+     */
+    public function scopeWithGainDollars($query): Builder
+    {
+        return $query->selectRaw("
+            (CASE WHEN transactions.transaction_type = 'SELL'
+                THEN COALESCE(transactions.sale_price, 0)
+                ELSE COALESCE((SELECT market_data.market_value FROM market_data WHERE market_data.symbol = transactions.symbol), 0)
+            END) - COALESCE(transactions.cost_basis, 0) AS gain_dollars
+        ");
+    }
+
+    /**
+     * Shares owned across the transactions matching the query
+     */
+    public function scopeSharesOwned($query): float
+    {
+        return (float) $query->sum(DB::raw(self::signedQuantitySql()));
+    }
+
+    public function scopeMyTransactions($query): Builder
+    {
+        return $query->whereHas('portfolio', function ($query) {
             $query->whereHas('users', function ($query) {
                 $query->where('id', auth()->id());
             });
@@ -158,12 +218,12 @@ class Transaction extends Model
     public function syncToHolding(): void
     {
 
-        // if symbol name changed, sync previous symbol too
-        if (Arr::has($this->changes, 'symbol')) {
+        // if the symbol or portfolio changed, sync the holding the transaction moved out of too
+        if (Arr::hasAny($this->changes, ['symbol', 'portfolio_id'])) {
 
             $temp = new Transaction;
             $temp->symbol = $this->original['symbol'];
-            $temp->portfolio_id = $this->portfolio_id;
+            $temp->portfolio_id = $this->original['portfolio_id'];
 
             $temp->syncToHolding();
         }

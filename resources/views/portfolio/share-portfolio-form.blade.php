@@ -3,8 +3,10 @@
 use App\Models\Portfolio;
 use App\Traits\Toast;
 use App\Traits\WithTrimStrings;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Rule;
 use Livewire\Volt\Component;
+use Livewire\Attributes\Locked;
 
 new class extends Component
 {
@@ -18,12 +20,13 @@ new class extends Component
     public string $emailAddress;
 
     #[Rule('sometimes|boolean')]
-    public int $fullAccess = 0;
+    public bool $fullAccess = false;
 
     public array $permissions;
 
     public bool $confirmingAccessDeletion = false;
 
+    #[Locked]
     public ?string $deletingAccessFor = null;
 
     // methods
@@ -39,24 +42,41 @@ new class extends Component
 
         } else {
 
-            $this->permissions = collect($this->portfolio->users)->mapWithKeys(function ($user) {
-                return [
-                    $user->id => [
-                        'owner' => $user->pivot->owner ?? 0,
-                        'full_access' => $user->pivot->full_access ?? 0,
-                    ],
-                ];
-            })->toArray();
+            $this->loadPermissions();
         }
     }
 
-    public function updatedPermissions()
+    /**
+     * Rebuild the permissions state from the portfolio's current pivot data
+     */
+    protected function loadPermissions(): void
+    {
+        $this->permissions = collect($this->portfolio->users)->mapWithKeys(function ($user) {
+            return [
+                $user->id => [
+                    'owner' => (int) $user->pivot->owner,
+                    'full_access' => (int) $user->pivot->full_access,
+                ],
+            ];
+        })->toArray();
+    }
+
+    public function updatedPermissions(mixed $value, ?string $key = null)
     {
         $this->authorize('fullAccess', $this->portfolio);
 
-        $this->portfolio->users()->sync($this->permissions);
+        [$userId, $attribute] = array_pad(explode('.', (string) $key, 2), 2, null);
+
+        $member = $this->portfolio->users()->find($userId);
+
+        // only a shared user's full access can change here, never ownership
+        abort_unless($attribute === 'full_access' && $member && ! $member->pivot->owner, 403);
+
+        $this->portfolio->users()->updateExistingPivot($userId, ['full_access' => (bool) $value]);
 
         $this->portfolio->refresh();
+
+        $this->loadPermissions();
 
         $this->success(__('Updated user\'s access permission to portfolio'));
     }
@@ -65,16 +85,21 @@ new class extends Component
     {
         $this->authorize('fullAccess', $this->portfolio);
 
+        $member = $this->portfolio->users()->find($userId);
+
+        // look the member up rather than comparing ids as strings, which another spelling of the owner's id gets past
+        abort_unless($member && ! $member->pivot->owner, 403);
+
         if (! $confirmed) {
-            $this->deletingAccessFor = $userId;
+            $this->deletingAccessFor = $member->id;
             $this->confirmingAccessDeletion = true;
 
             return;
         }
 
-        unset($this->permissions[$userId]);
+        unset($this->permissions[$member->id]);
 
-        $this->portfolio->unShare($userId);
+        $this->portfolio->unShare($member->id);
 
         $this->portfolio->refresh();
 
@@ -91,10 +116,19 @@ new class extends Component
 
         $this->validate();
 
+        // each share emails the address, so limit how many invitations one user can send
+        if (! RateLimiter::attempt('share:'.auth()->id(), 10, fn () => null)) {
+            $this->error(__('Hang on! You\'re doing that too much.'));
+
+            return;
+        }
+
         $this->portfolio->share($this->emailAddress, $this->fullAccess);
 
         $this->success(__('Shared portfolio with user'));
         $this->portfolio->refresh();
+
+        $this->loadPermissions();
 
         $this->dispatch('toggle-add-user-modal');
 
@@ -131,6 +165,7 @@ new class extends Component
         </x-ui.list-item>
         @endif
 
+        <div>
         @foreach (collect($portfolio?->users)->where('pivot.owner', '!=', 1) as $user)
             <x-ui.list-item 
                 :item="$user" 
@@ -138,6 +173,7 @@ new class extends Component
                 no-separator
                 class="!-my-2 rounded"
                 x-data="{ loading: false, timeout: null }"
+                wire:key="shared-user-{{ $user->id }}"
             >
 
                 <x-slot:value>
@@ -171,6 +207,7 @@ new class extends Component
                 </x-slot:actions>
             </x-ui.list-item>
         @endforeach
+        </div>
 
         <x-ui.confirmation-modal wire:model.live="confirmingAccessDeletion">
             <x-slot:title>

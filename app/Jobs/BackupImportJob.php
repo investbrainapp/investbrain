@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Imports\BackupImport as BackupImportExcel;
+use App\Imports\ImportValidationException;
 use App\Models\BackupImport;
-use App\Models\User;
 use App\Notifications\ImportFailedNotification;
 use App\Notifications\ImportSucceededNotification;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,6 +17,11 @@ use Throwable;
 class BackupImportJob implements ShouldQueue
 {
     use Queueable;
+
+    /**
+     * Problems kept on the import record (and shown in the UI). The total is kept separately.
+     */
+    public const STORED_ERROR_LIMIT = 100;
 
     /**
      * The number of times the job may be attempted.
@@ -37,25 +42,44 @@ class BackupImportJob implements ShouldQueue
      */
     public $failOnTimeout = true;
 
-    public User $user;
-
     /**
      * Create a new job instance.
      */
     public function __construct(
         public BackupImport $backupImport
-    ) {
-        $this->user = User::find($this->backupImport->user_id);
-    }
+    ) {}
 
     /**
      * Execute the job.
      */
     public function handle(): void
     {
-        Excel::import(new BackupImportExcel($this->backupImport), $this->backupImport->path, config('livewire.temporary_file_upload.disk', null));
+        $this->backupImport->reportProgress(__('Reading your file...'), 5);
 
-        $this->user->notify(new ImportSucceededNotification);
+        $import = new BackupImportExcel($this->backupImport);
+
+        try {
+            Excel::import($import, $this->backupImport->path, config('livewire.temporary_file_upload.disk', null));
+
+            $summary = $import->process();
+
+        } catch (ImportValidationException $e) {
+
+            $this->markAsFailed($e->getMessage(), $e->errors);
+
+            $this->backupImport->user->notify(new ImportFailedNotification($e->getMessage(), array_slice($e->errors, 0, 10), count($e->errors)));
+
+            return;
+        }
+
+        $this->backupImport->update([
+            'status' => 'success',
+            'message' => __('Import complete! Portfolios: :portfolios, transactions: :transactions.', $summary),
+            'progress' => 100,
+            'completed_at' => now(),
+        ]);
+
+        $this->backupImport->user->notify(new ImportSucceededNotification);
     }
 
     /**
@@ -63,13 +87,31 @@ class BackupImportJob implements ShouldQueue
      */
     public function failed(?Throwable $e): void
     {
+        // the exception can carry database connection details and SQL, so it goes to the log, not the user
+        if ($e) {
+            report($e);
+        }
+
+        $message = __('Something went wrong while importing your file. Nothing was imported.');
+
+        $this->markAsFailed($message, []);
+
+        $this->backupImport->user->notify(new ImportFailedNotification($message));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $errors
+     */
+    protected function markAsFailed(string $message, array $errors): void
+    {
         $this->backupImport->update([
             'status' => 'failed',
-            'message' => 'Error: '.substr($e->getMessage(), 0, 220),
+            'message' => $message,
+            'progress' => 100,
             'has_errors' => true,
+            'error_count' => count($errors),
+            'errors' => array_slice($errors, 0, self::STORED_ERROR_LIMIT),
             'completed_at' => now(),
         ]);
-
-        $this->user->notify(new ImportFailedNotification($e->getMessage()));
     }
 }

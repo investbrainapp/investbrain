@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Api;
 
+use App\Interfaces\MarketData\MarketDataInterface;
+use App\Models\MarketData;
 use App\Models\Portfolio;
 use App\Models\Transaction;
 use App\Models\User;
 use Database\Seeders\CurrencySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
-use Tests\TestCase;
+use PHPUnit\Framework\Attributes\TestWith;
 
-class TransactionsTest extends TestCase
+class TransactionsTest extends ApiTestCase
 {
     use RefreshDatabase;
 
@@ -69,6 +71,127 @@ class TransactionsTest extends TestCase
         $this->getJson(route('api.transaction.index'))->assertUnauthorized();
     }
 
+    public function test_can_filter_transactions_by_column()
+    {
+        $this->actingAs($this->user);
+        Transaction::factory(2)->buy()->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('GOOG')->portfolio($this->portfolio->id)->create();
+
+        $response = $this->getJson(route('api.transaction.index', ['filter' => ['symbol' => 'AAPL']]));
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.symbol', 'AAPL')
+            ->assertJsonPath('data.1.symbol', 'AAPL');
+    }
+
+    public function test_can_filter_transactions_by_the_symbols_trading_currency()
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy()->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('BARC.L')->portfolio($this->portfolio->id)->create();
+        MarketData::where('symbol', 'BARC.L')->update(['currency' => 'GBP']);
+
+        $response = $this->getJson(route('api.transaction.index', ['filter' => ['currency' => 'GBP']]));
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.symbol', 'BARC.L')
+            ->assertJsonPath('data.0.currency', 'GBP');
+    }
+
+    public function test_filter_with_comma_separated_values_matches_any_value()
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy()->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('GOOG')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('AMZN')->portfolio($this->portfolio->id)->create();
+
+        $response = $this->getJson(route('api.transaction.index', ['filter' => ['symbol' => 'AAPL,GOOG'], 'sort' => 'symbol']));
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.symbol', 'AAPL')
+            ->assertJsonPath('data.1.symbol', 'GOOG');
+    }
+
+    public function test_filtering_by_another_users_portfolio_returns_no_transactions()
+    {
+        $otherUser = User::factory()->create();
+        $this->actingAs($otherUser);
+        $otherTransaction = Transaction::factory()->buy()->create();
+
+        $response = $this->actingAs($this->user)
+            ->getJson(route('api.transaction.index', ['filter' => ['portfolio_id' => $otherTransaction->portfolio_id]]));
+
+        $response->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_can_search_transactions()
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy()->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('GOOG')->portfolio($this->portfolio->id)->create();
+
+        $response = $this->getJson(route('api.transaction.index', ['search' => 'AP']));
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.symbol', 'AAPL');
+    }
+
+    public function test_can_sort_transactions_descending()
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy(3)->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy(1)->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy(2)->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+
+        $response = $this->getJson(route('api.transaction.index', ['sort' => '-quantity']));
+
+        $response->assertOk();
+        $this->assertSame([3, 2, 1], array_map('intval', array_column($response->json('data'), 'quantity')));
+    }
+
+    #[TestWith(['portfolio_id'])]
+    #[TestWith(['symbol; DROP TABLE transactions'])]
+    #[TestWith(['market_data.name'])]
+    public function test_rejects_sorting_by_a_column_that_is_not_sortable(string $sort)
+    {
+        $response = $this->actingAs($this->user)
+            ->getJson(route('api.transaction.index', ['sort' => $sort]));
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['sort' => 'The sort field may only contain: symbol, transaction_type, quantity, cost_basis, sale_price, date, created_at, updated_at.']);
+    }
+
+    public function test_rejects_filtering_by_a_column_that_is_not_filterable()
+    {
+        $response = $this->actingAs($this->user)
+            ->getJson(route('api.transaction.index', ['filter' => ['cost_basis' => '100']]));
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['filter' => 'The filter field may only contain: symbol, portfolio_id, transaction_type, currency, split, reinvested_dividend.']);
+    }
+
+    public function test_rejects_search_that_is_not_a_string()
+    {
+        $response = $this->actingAs($this->user)
+            ->getJson(route('api.transaction.index', ['search' => ['AAPL']]));
+
+        $response->assertUnprocessable()->assertJsonValidationErrors(['search']);
+    }
+
+    #[TestWith(['101'])]
+    #[TestWith(['-1'])]
+    public function test_rejects_items_per_page_outside_allowed_range(string $itemsPerPage)
+    {
+        $response = $this->actingAs($this->user)
+            ->getJson(route('api.transaction.index', ['itemsPerPage' => $itemsPerPage]));
+
+        $response->assertUnprocessable()->assertJsonValidationErrors(['itemsPerPage']);
+    }
+
     public function test_can_create_transaction()
     {
         Artisan::call('db:seed', [
@@ -103,6 +226,141 @@ class TransactionsTest extends TestCase
             ]);
     }
 
+    public function test_transactions_cannot_be_dated_before_1970()
+    {
+        Artisan::call('db:seed', [
+            '--class' => CurrencySeeder::class,
+            '--force' => true,
+        ]);
+
+        $data = [
+            'symbol' => 'AAPL',
+            'portfolio_id' => $this->portfolio->id,
+            'transaction_type' => 'BUY',
+            'quantity' => 10,
+            'currency' => 'USD',
+            'cost_basis' => 150,
+        ];
+
+        $this->actingAs($this->user)
+            ->postJson(route('api.transaction.store'), [...$data, 'date' => '1969-12-31'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('date');
+
+        $this->actingAs($this->user)
+            ->postJson(route('api.transaction.store'), [...$data, 'date' => '1970-01-01'])
+            ->assertCreated();
+    }
+
+    #[TestWith([1])]
+    #[TestWith([100])]
+    public function test_selling_from_another_users_portfolio_is_forbidden_whatever_it_holds(int $quantity)
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs($otherUser = User::factory()->create());
+        $othersPortfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy()->lastYear()->portfolio($othersPortfolio->id)->symbol('AAPL')->create(['quantity' => 5]);
+
+        // whether the sale would fit the other portfolio's holdings mustn't show in the response
+        $this->actingAs($this->user)
+            ->postJson(route('api.transaction.store'), [
+                'symbol' => 'AAPL',
+                'portfolio_id' => $othersPortfolio->id,
+                'transaction_type' => 'SELL',
+                'quantity' => $quantity,
+                'currency' => 'USD',
+                'date' => now()->toDateString(),
+                'sale_price' => 150,
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_moving_a_transaction_into_another_users_portfolio_is_forbidden_before_validation()
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs($this->user);
+        $transaction = Transaction::factory()->sell()->lastMonth()->portfolio($this->portfolio->id)->symbol('AAPL')->create();
+        $this->actingAs(User::factory()->create());
+        $othersPortfolio = Portfolio::factory()->create();
+
+        $this->actingAs($this->user)
+            ->putJson(route('api.transaction.update', ['transaction' => $transaction->id]), [
+                'portfolio_id' => $othersPortfolio->id,
+                'quantity' => 100,
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_selling_from_an_unknown_portfolio_is_a_validation_error()
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+
+        $this->actingAs($this->user)
+            ->postJson(route('api.transaction.store'), [
+                'symbol' => 'AAPL',
+                'portfolio_id' => '00000000-0000-4000-8000-000000000000',
+                'transaction_type' => 'SELL',
+                'quantity' => 1,
+                'currency' => 'USD',
+                'date' => now()->toDateString(),
+                'sale_price' => 150,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('portfolio_id');
+    }
+
+    public function test_a_portfolio_id_that_is_not_a_string_is_a_validation_error()
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs($this->user);
+        $transaction = Transaction::factory()->buy()->lastMonth()->portfolio($this->portfolio->id)->symbol('AAPL')->create();
+
+        $this->postJson(route('api.transaction.store'), [
+            'symbol' => 'AAPL',
+            'portfolio_id' => [$this->portfolio->id],
+            'transaction_type' => 'BUY',
+            'quantity' => 1,
+            'currency' => 'USD',
+            'date' => now()->toDateString(),
+            'cost_basis' => 150,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('portfolio_id');
+
+        $this->putJson(route('api.transaction.update', ['transaction' => $transaction->id]), [
+            'portfolio_id' => [$this->portfolio->id],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('portfolio_id');
+
+        $this->assertSame($this->portfolio->id, $transaction->fresh()->portfolio_id);
+    }
+
+    #[TestWith(['AA PL'])]
+    #[TestWith(["AB'C"])]
+    #[TestWith(['ABCDEFGHIJKLMNOPQRSTUVWXYZ'])]
+    public function test_malformed_symbols_are_rejected_without_asking_the_provider(string $symbol)
+    {
+        Artisan::call('db:seed', [
+            '--class' => CurrencySeeder::class,
+            '--force' => true,
+        ]);
+        $this->mock(MarketDataInterface::class)->shouldNotReceive('exists');
+
+        $this->actingAs($this->user)
+            ->postJson(route('api.transaction.store'), [
+                'symbol' => $symbol,
+                'portfolio_id' => $this->portfolio->id,
+                'transaction_type' => 'BUY',
+                'quantity' => 10,
+                'currency' => 'USD',
+                'date' => now()->toDateString(),
+                'cost_basis' => 150,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('symbol');
+    }
+
     public function test_cannot_create_transaction_without_required_fields()
     {
         $this->actingAs($this->user)
@@ -123,9 +381,7 @@ class TransactionsTest extends TestCase
 
         $this->actingAs($this->user);
 
-        $portfolio = Portfolio::factory()->create();
-
-        Transaction::factory(5)->buy()->lastYear()->portfolio($portfolio->id)->symbol('AAPL')->create();
+        Transaction::factory(5)->buy()->lastYear()->portfolio($this->portfolio->id)->symbol('AAPL')->create();
 
         $data = [
             'symbol' => 'AAPL',
@@ -141,6 +397,46 @@ class TransactionsTest extends TestCase
             ->postJson(route('api.transaction.store'), $data)
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['quantity']);
+    }
+
+    public function test_can_sell_shares_bought_on_the_same_day()
+    {
+        Artisan::call('db:seed', [
+            '--class' => CurrencySeeder::class,
+            '--force' => true,
+        ]);
+
+        $this->actingAs($this->user)
+            ->postJson(route('api.transaction.store'), [
+                'symbol' => 'AAPL',
+                'portfolio_id' => $this->portfolio->id,
+                'transaction_type' => 'BUY',
+                'quantity' => 1,
+                'currency' => 'USD',
+                'date' => '2026-04-10',
+                'cost_basis' => 100,
+            ])
+            ->assertCreated();
+
+        $this->actingAs($this->user)
+            ->postJson(route('api.transaction.store'), [
+                'symbol' => 'AAPL',
+                'portfolio_id' => $this->portfolio->id,
+                'transaction_type' => 'SELL',
+                'quantity' => 1,
+                'currency' => 'USD',
+                'date' => '2026-04-10',
+                'sale_price' => 105,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('transaction_type', 'SELL');
+
+        $this->assertDatabaseHas('transactions', [
+            'portfolio_id' => $this->portfolio->id,
+            'symbol' => 'AAPL',
+            'transaction_type' => 'SELL',
+            'quantity' => 1,
+        ]);
     }
 
     public function test_can_show_a_transaction()
@@ -215,6 +511,25 @@ class TransactionsTest extends TestCase
         $this->actingAs($otherUser)
             ->putJson(route('api.transaction.update', $transaction), ['symbol' => 'AAPL'])
             ->assertForbidden();
+    }
+
+    public function test_cannot_move_transaction_into_portfolio_without_full_access()
+    {
+        $this->actingAs($this->user);
+        $transaction = Transaction::factory()->create();
+
+        $readOnlyPortfolio = Portfolio::factory()->makeOne();
+        $readOnlyPortfolio->setOwnerIdAttribute(User::factory()->create()->id);
+        $readOnlyPortfolio->save();
+        $readOnlyPortfolio->users()->syncWithoutDetaching([
+            $this->user->id => ['full_access' => false, 'owner' => false],
+        ]);
+
+        $this->actingAs($this->user)
+            ->putJson(route('api.transaction.update', $transaction), ['portfolio_id' => $readOnlyPortfolio->id])
+            ->assertForbidden();
+
+        $this->assertEquals($transaction->portfolio_id, $transaction->fresh()->portfolio_id);
     }
 
     public function test_can_delete_a_transaction()

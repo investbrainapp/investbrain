@@ -32,6 +32,8 @@ class QuantityValidationRule implements ValidationRule
         if (is_null($this->portfolio) || is_null($this->symbol) || is_null($this->transactionType) || is_null($this->date)) {
             //
             $fail(__('The quantity must not be greater than the available quantity.'));
+
+            return;
         }
 
         if ($this->transactionType == 'SELL') {
@@ -39,14 +41,14 @@ class QuantityValidationRule implements ValidationRule
             $purchase_qty = (float) $this->portfolio->transactions()
                 ->symbol($this->symbol)
                 ->buy()
-                ->whereDate('date', '<', $this->date)
+                ->beforeDate($this->date)
                 ->sum('quantity');
 
             $sales_qty = (float) $this->portfolio->transactions()
                 ->where('id', '!=', $this->transaction?->id)
                 ->symbol($this->symbol)
                 ->sell()
-                ->whereDate('date', '<', $this->date)
+                ->beforeDate($this->date)
                 ->sum('quantity');
 
             $maxQuantity = $purchase_qty - $sales_qty;

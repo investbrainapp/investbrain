@@ -55,12 +55,7 @@ class TransactionsTable extends Component implements HasActions, HasSchemas, Has
                     ->with(['portfolio', 'market_data'])
                     ->myTransactions()
                     ->addSelect(['transactions.*'])
-                    ->selectRaw('
-                        (CASE
-                            WHEN transaction_type = \'SELL\'
-                            THEN COALESCE(transactions.sale_price, 0)
-                            ELSE COALESCE((SELECT market_value FROM market_data WHERE market_data.symbol = transactions.symbol LIMIT 1), 0)
-                        END) - COALESCE(transactions.cost_basis, 0) AS gain_dollars')
+                    ->withGainDollars()
             )
             ->defaultSort('date', 'desc')
             ->extremePaginationLinks()
@@ -80,7 +75,9 @@ class TransactionsTable extends Component implements HasActions, HasSchemas, Has
                     ->sortable(),
                 TextColumn::make('market_data.name')
                     ->label(__('Name'))
-                    ->sortable(),
+                    ->sortable()
+                    ->limit(25)
+                    ->tooltip(fn (TextColumn $column): ?string => mb_strlen((string) $column->getState()) > $column->getCharacterLimit() ? $column->getState() : null),
                 TextColumn::make('transaction_type')
                     ->label(__('Type'))
                     ->sortable()

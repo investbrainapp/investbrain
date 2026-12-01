@@ -6,28 +6,37 @@ use App\Ai\Agents\ChatWithSuggestedPromptsAgent;
 use App\Models\ChatWithConversation;
 use App\Models\Holding;
 use App\Models\Portfolio;
+use App\Traits\Toast;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Livewire\Attributes\Async;
+use Livewire\Attributes\Locked;
 use Livewire\Volt\Component;
 
 new class extends Component
 {
+    use Toast;
+
     // props
     public Model $chatable;
 
+    #[Locked]
     public array $suggested_prompts = [];
 
+    #[Locked]
     public array $messages = [];
 
     public ?string $prompt = null;
 
+    #[Locked]
     public ?string $answer = null;
 
+    #[Locked]
     public bool $streaming = false;
 
+    #[Locked]
     public ?string $agent_conversation_id = null;
 
     // methods
@@ -60,14 +69,9 @@ new class extends Component
             return;
         }
 
-        // prevent spam
+        // prevent spam (the attempt is counted in generateCompletion, where the model is called)
         if ($this->isRateLimited()) {
-            array_push($this->messages, [
-                'role' => 'assistant',
-                'content' => __('Hang on! You\'re doing that too much.'),
-                'created_at' => now(),
-            ]);
-            $this->js('scrollChatWindow(250)');
+            $this->addRateLimitedMessage();
 
             return;
         }
@@ -97,26 +101,40 @@ new class extends Component
 
     public function generateCompletion(): void
     {
-        $userPrompt = end($this->messages)['content'] ?? '';
-
-        try {
-            $agent = $this->makeAgent()->continue($this->agent_conversation_id, auth()->user());
-            $stream = $agent->stream($userPrompt);
-        } catch (Exception $e) {
-            array_push($this->messages, ['role' => 'assistant', 'content' => $e->getMessage(), 'created_at' => now()]);
+        // counted here rather than in startCompletion, since the client can call this directly
+        if (! $this->attempt()) {
+            $this->addRateLimitedMessage();
             $this->resetPrompt();
 
             return;
         }
 
-        $this->stream(to: 'answer', content: '', replace: true);
+        $userPrompt = end($this->messages)['content'] ?? '';
 
-        foreach ($stream as $event) {
-            if ($event instanceof TextDelta) {
-                $this->stream(to: 'answer', content: $event->delta, replace: false);
-                $this->answer .= $event->delta;
+        // the stream is lazy, so the provider is called and the conversation is saved while it's iterated. Once the
+        // first chunk is streamed the headers are sent, and an exception escaping from here would leave Livewire
+        // with an empty response, so anything thrown is caught and shown in the chat instead
+        try {
+            $agent = $this->makeAgent()->continue($this->agent_conversation_id, auth()->user());
+            $stream = $agent->stream($userPrompt);
+
+            $this->stream(to: 'answer', content: '', replace: true);
+
+            foreach ($stream as $event) {
+                if ($event instanceof TextDelta) {
+                    // wire:stream inserts chunks as HTML, so escape them; the saved answer is rendered as escaped markdown below
+                    $this->stream(to: 'answer', content: e($event->delta), replace: false);
+                    $this->answer .= $event->delta;
+                }
+                $this->js('scrollChatWindow()');
             }
-            $this->js('scrollChatWindow()');
+        } catch (Throwable $e) {
+            report($e);
+
+            array_push($this->messages, ['role' => 'assistant', 'content' => $e->getMessage(), 'created_at' => now()]);
+            $this->resetPrompt();
+
+            return;
         }
 
         array_push($this->messages, ['role' => 'assistant', 'content' => $this->answer, 'created_at' => now()]);
@@ -128,9 +146,15 @@ new class extends Component
     #[Async]
     public function generateSuggestedPrompts(): void
     {
+        if (empty($this->messages) || ! $this->attempt('suggestions')) {
+            $this->suggested_prompts = [];
+
+            return;
+        }
 
         try {
-            $response = ChatWithSuggestedPromptsAgent::make(messages: array_slice($this->messages, -3))->prompt('');
+            $agent = ChatWithSuggestedPromptsAgent::make(messages: array_slice($this->messages, -3));
+            $response = $agent->prompt($agent->conversation());
 
             $this->suggested_prompts = $response->toArray()['suggested_prompts'] ?? [];
         } catch (Exception $e) {
@@ -146,17 +170,32 @@ new class extends Component
         $this->streaming = false;
     }
 
-    public function isRateLimited(): bool
+    protected function isRateLimited(): bool
     {
-        $rateLimitKey = auth()->id().'/'.$this->chatable->id;
+        return RateLimiter::tooManyAttempts($this->rateLimitKey(), 20);
+    }
 
-        if (RateLimiter::tooManyAttempts($rateLimitKey, 20)) {
-            return true;
-        }
+    /**
+     * Count a model call against the rate limit; false when the limit is already used up.
+     */
+    protected function attempt(string $action = 'completion'): bool
+    {
+        return RateLimiter::attempt($this->rateLimitKey($action), 20, fn () => true, 60);
+    }
 
-        RateLimiter::hit($rateLimitKey, 60);
+    protected function rateLimitKey(string $action = 'completion'): string
+    {
+        return auth()->id().'/'.$this->chatable->id.($action === 'completion' ? '' : '/'.$action);
+    }
 
-        return false;
+    protected function addRateLimitedMessage(): void
+    {
+        array_push($this->messages, [
+            'role' => 'assistant',
+            'content' => __('Hang on! You\'re doing that too much.'),
+            'created_at' => now(),
+        ]);
+        $this->js('scrollChatWindow(250)');
     }
 
     private function makeAgent(): Agent
@@ -279,7 +318,7 @@ new class extends Component
                             <x-ui.icon name="o-sparkles" class="h-auto p-1 w-10" />
                         </span>
                         <div class="leading-relaxed" >
-                            <span class="block font-bold" title="{{ $message['created_at'] }}">AI </span> {!! Str::markdown($message['content']) !!}
+                            <span class="block font-bold" title="{{ $message['created_at'] }}">AI </span> {!! Str::markdown($message['content'], ['html_input' => 'escape', 'allow_unsafe_links' => false]) !!}
                         </div>
                         
                     @endif

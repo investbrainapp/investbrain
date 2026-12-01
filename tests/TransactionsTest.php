@@ -9,7 +9,12 @@ use App\Models\Portfolio;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Rules\QuantityValidationRule;
+use Database\Seeders\CurrencySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Js;
+use Livewire\Livewire;
 
 class TransactionsTest extends TestCase
 {
@@ -82,10 +87,183 @@ class TransactionsTest extends TestCase
 
         $rule = new QuantityValidationRule($portfolio, $sale_transaction->symbol, 'SELL', $sale_transaction->date, $sale_transaction);
 
-        $rule->validate('quantity', $sale_transaction->quantity, function () {
-            $this->assertFalse(false, 'Not permitted to sell more than owned.');
+        $failed = false;
+        $rule->validate('quantity', $sale_transaction->quantity, function () use (&$failed) {
+            $failed = true;
         });
 
-        $this->assertTrue(true);
+        $this->assertTrue($failed, 'Not permitted to sell more than owned.');
+    }
+
+    public function test_can_sell_shares_bought_on_the_same_day(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+
+        $portfolio = Portfolio::factory()->create();
+
+        Transaction::factory()->buy(5)->date('2026-04-10')->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $rule = new QuantityValidationRule($portfolio, 'AAPL', 'SELL', '2026-04-10', null);
+
+        $failed = false;
+        $rule->validate('quantity', 5, function () use (&$failed) {
+            $failed = true;
+        });
+
+        $this->assertFalse($failed, 'Same-day purchases should count toward the available quantity.');
+    }
+
+    public function test_cannot_sell_more_than_bought_on_the_same_day(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+
+        $portfolio = Portfolio::factory()->create();
+
+        Transaction::factory()->buy(5)->date('2026-04-10')->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $rule = new QuantityValidationRule($portfolio, 'AAPL', 'SELL', '2026-04-10', null);
+
+        $failed = false;
+        $rule->validate('quantity', 6, function () use (&$failed) {
+            $failed = true;
+        });
+
+        $this->assertTrue($failed, 'Not permitted to sell more than owned.');
+    }
+
+    public function test_my_transactions_keeps_earlier_constraints_and_eager_loads(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy()->portfolio($portfolio->id)->symbol('AAPL')->create();
+        Transaction::factory()->buy()->portfolio($portfolio->id)->symbol('MSFT')->create();
+
+        $query = Transaction::with('portfolio')->where('symbol', 'AAPL')->myTransactions();
+
+        $this->assertSame(['AAPL'], $query->pluck('symbol')->all());
+        $this->assertArrayHasKey('portfolio', $query->getEagerLoads());
+    }
+
+    public function test_transactions_list_passes_the_holding_to_javascript_safely(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        // a quote in the symbol used to end the JavaScript string in the click handler
+        $transaction = Transaction::factory()->buy()->portfolio($portfolio->id)->symbol("AB'C")->create();
+
+        Livewire::test('transactions-list', ['portfolio' => $portfolio, 'transactions' => $portfolio->transactions()->get()])
+            ->assertSeeHtml('$wire.goToHolding('.Js::from($transaction->only(['portfolio_id', 'symbol']))->toHtml().')');
+    }
+
+    public function test_transaction_form_rejects_dates_before_1970(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('symbol', 'AAPL')
+            ->set('transaction_type', 'BUY')
+            ->set('date', '1969-12-31')
+            ->set('quantity', 1)
+            ->set('cost_basis', 100)
+            ->set('currency', 'USD')
+            ->call('save')
+            ->assertHasErrors(['date' => 'after_or_equal']);
+
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_transaction_form_rejects_symbols_the_import_would_reject(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('symbol', 'AA PL')
+            ->set('transaction_type', 'BUY')
+            ->set('date', now()->toDateString())
+            ->set('quantity', 1)
+            ->set('cost_basis', 100)
+            ->set('currency', 'USD')
+            ->call('save')
+            ->assertHasErrors('symbol')
+            ->assertSee('This field may only contain letters, numbers and . - ^ = : / _ (no spaces).');
+
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_transactions_list_cannot_open_a_transaction_from_another_portfolio(): void
+    {
+        [$member, $ownPortfolio, $readOnlyTransaction] = $this->createReadOnlyMemberWithOwnPortfolio();
+
+        Livewire::actingAs($member)
+            ->test('transactions-list', ['portfolio' => $ownPortfolio, 'transactions' => $ownPortfolio->transactions])
+            ->call('showTransactionDialog', $readOnlyTransaction->id)
+            ->assertNotFound();
+    }
+
+    public function test_cannot_delete_a_read_only_transaction_through_own_portfolio_form(): void
+    {
+        [$member, $ownPortfolio, $readOnlyTransaction] = $this->createReadOnlyMemberWithOwnPortfolio();
+
+        Livewire::actingAs($member)
+            ->test('manage-transaction-form', ['portfolio' => $ownPortfolio, 'transaction' => $readOnlyTransaction])
+            ->call('delete')
+            ->assertForbidden();
+
+        $this->assertModelExists($readOnlyTransaction);
+    }
+
+    public function test_cannot_move_a_transaction_into_a_read_only_portfolio_through_the_form(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+
+        [$member, $ownPortfolio, $readOnlyTransaction] = $this->createReadOnlyMemberWithOwnPortfolio();
+
+        $ownTransaction = Transaction::factory()->buy()->lastYear()->portfolio($ownPortfolio->id)->symbol('AAPL')->create();
+
+        Livewire::actingAs($member)
+            ->test('manage-transaction-form', ['portfolio' => $ownPortfolio, 'transaction' => $ownTransaction])
+            ->set('portfolio_id', $readOnlyTransaction->portfolio_id)
+            ->call('update')
+            ->assertForbidden();
+
+        $this->assertEquals($ownPortfolio->id, $ownTransaction->fresh()->portfolio_id);
+    }
+
+    /**
+     * Create a user who has read-only access to someone else's portfolio and owns a portfolio of their own.
+     *
+     * @return array{0: User, 1: Portfolio, 2: Transaction}
+     */
+    private function createReadOnlyMemberWithOwnPortfolio(): array
+    {
+        Notification::fake();
+
+        $this->actingAs(User::factory()->create());
+        $readOnlyPortfolio = Portfolio::factory()->create();
+        $readOnlyTransaction = Transaction::factory()->buy()->lastYear()->portfolio($readOnlyPortfolio->id)->symbol('AAPL')->create();
+
+        $this->actingAs($member = User::factory()->create());
+        $readOnlyPortfolio->share($member->email);
+        $ownPortfolio = Portfolio::factory()->create();
+
+        return [$member, $ownPortfolio, $readOnlyTransaction];
+    }
+
+    public function test_gain_dollars_uses_sale_price_for_sales_and_market_value_otherwise(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+
+        $portfolio = Portfolio::factory()->create();
+
+        $purchase = Transaction::factory()->buy(2)->costBasis(100)->lastYear()->portfolio($portfolio->id)->symbol('AAPL')->create();
+        $sale = Transaction::factory()->sell(1)->salePrice(250)->recent()->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $gains = Transaction::query()->myTransactions()->addSelect(['transactions.*'])->withGainDollars()->pluck('gain_dollars', 'id');
+
+        $this->assertEqualsWithDelta($purchase->market_data->market_value - 100, $gains[$purchase->id], 0.01);
+        $this->assertEqualsWithDelta(250 - $sale->fresh()->cost_basis, $gains[$sale->id], 0.01);
+        $this->assertEquals($gains->all(), $user->transactions->pluck('gain_dollars', 'id')->all());
     }
 }

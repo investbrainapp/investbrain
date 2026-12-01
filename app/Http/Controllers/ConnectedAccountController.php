@@ -8,9 +8,12 @@ use App\Models\ConnectedAccount;
 use App\Models\User;
 use App\Notifications\VerifyConnectedAccountNotification;
 use Exception;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\MessageBag;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
 class ConnectedAccountController extends Controller
@@ -22,7 +25,16 @@ class ConnectedAccountController extends Controller
     {
         $this->validateProvider($provider);
 
-        return Socialite::driver($provider)->redirect();
+        try {
+
+            return Socialite::driver($provider)->redirect();
+
+        } catch (Exception $e) {
+
+            report($e);
+
+            return $this->redirectToLoginWithError(__('Could not login using :provider. Try again later.', ['provider' => config("services.$provider.name")]));
+        }
     }
 
     /**
@@ -38,21 +50,24 @@ class ConnectedAccountController extends Controller
 
         } catch (Exception $e) {
 
-            return redirect(route('login'))
-                ->with('errors', new MessageBag([__('Could not login using :provider. Try again later.', ['provider' => config("services.$provider.name")])]));
+            report($e);
+
+            return $this->redirectToLoginWithError(__('Could not login using :provider. Try again later.', ['provider' => config("services.$provider.name")]));
+        }
+
+        // signed-in users are linking an account, not logging in
+        if (Auth::check()) {
+
+            return $this->linkToCurrentUser($provider, $providerUser);
         }
 
         // check if this account is already linked
         $connected_account = ConnectedAccount::firstOrNew([
             'provider' => $provider,
             'provider_id' => $providerUser->id,
-        ], [
-            'token' => $providerUser->token,
-            'secret' => $providerUser->tokenSecret,
-            'refresh_token' => $providerUser->refreshToken,
-            'expires_at' => $providerUser->expiresIn,
-            'verified_at' => false,
         ]);
+
+        $this->fillTokens($connected_account, $providerUser);
 
         // already linked and verified, let's go login!
         if (
@@ -60,19 +75,34 @@ class ConnectedAccountController extends Controller
             && ! is_null($connected_account->verified_at)
         ) {
 
+            $connected_account->save();
+
             Auth::login($connected_account->user, true);
 
             return redirect(route('dashboard'));
         }
 
-        // new user, let's create one
-        if (! $user = User::where('email', $providerUser->email)->first()) {
+        // without an email there's no account to match or create
+        if (blank($providerUser->email)) {
 
-            $user = User::create([
+            return $this->redirectToLoginWithError(__('Your :provider account didn\'t share an email address.', ['provider' => config("services.$provider.name")]));
+        }
+
+        // new user, let's create one
+        if (! $user = User::where('email', Str::lower(trim((string) $providerUser->email)))->first()) {
+
+            if (! config('services.sso_auto_provision')) {
+
+                return $this->redirectToLoginWithError(__('You don\'t have an account yet, and automatic account provisioning is not enabled.'));
+            }
+
+            $user = User::make([
                 'name' => $providerUser->name,
                 'email' => $providerUser->email,
-                'email_verified_at' => now(),
             ]);
+
+            // email_verified_at isn't mass assignable, so User::create() used to drop it silently
+            $user->forceFill(['email_verified_at' => now()])->save();
 
             $connected_account->user_id = $user->id;
             $connected_account->verified_at = now();
@@ -96,6 +126,81 @@ class ConnectedAccountController extends Controller
             ));
     }
 
+    /**
+     * Link the provider account to the signed-in user.
+     */
+    protected function linkToCurrentUser(string $provider, mixed $providerUser): RedirectResponse
+    {
+        $user = Auth::user();
+        $providerName = config("services.$provider.name");
+
+        $connected_account = ConnectedAccount::firstOrNew([
+            'provider' => $provider,
+            'provider_id' => $providerUser->id,
+        ]);
+
+        if ($connected_account->exists && ! $user->ownsConnectedAccount($connected_account)) {
+
+            return $this->redirectWithToast(
+                route('connections.index'),
+                __('That :provider account is already connected to another user.', ['provider' => $providerName]),
+                'alert-error',
+                'o-x-circle',
+            );
+        }
+
+        $this->fillTokens($connected_account, $providerUser);
+        $connected_account->user_id = $user->id;
+        $connected_account->verified_at ??= now();
+        $connected_account->save();
+
+        return $this->redirectWithToast(
+            route('connections.index'),
+            __('Your :provider account has been connected.', ['provider' => $providerName]),
+        );
+    }
+
+    /**
+     * Send the user back to the login page with an error.
+     */
+    protected function redirectToLoginWithError(string $message): RedirectResponse
+    {
+        return redirect(route('login'))->with('errors', new MessageBag([$message]));
+    }
+
+    /**
+     * Copy the provider's current tokens onto the connected account, so a returning sign-in replaces stale ones.
+     */
+    protected function fillTokens(ConnectedAccount $connectedAccount, mixed $providerUser): ConnectedAccount
+    {
+        return $connectedAccount->fill([
+            'token' => $providerUser->token,
+            'secret' => $providerUser->tokenSecret,
+            // providers such as Google only issue a refresh token on first consent, so keep the one we have
+            'refresh_token' => $providerUser->refreshToken ?? $connectedAccount->refresh_token,
+            // Socialite reports a lifetime in seconds, not a timestamp
+            'expires_at' => isset($providerUser->expiresIn) ? now()->addSeconds((int) $providerUser->expiresIn) : null,
+        ]);
+    }
+
+    /**
+     * Redirect to the given URL and flash a toast notification.
+     */
+    protected function redirectWithToast(string $url, string $title, string $css = 'alert-success', string $icon = 'o-check-circle'): RedirectResponse
+    {
+        return redirect($url)->with('toast', json_encode([
+            'toast' => [
+                'title' => $title,
+                'description' => null,
+                'css' => $css,
+                // the icon is passed as view data rather than spliced into the template, as the Toast trait does
+                'icon' => Blade::render('<x-ui.icon class="w-7 h-7" :name="$icon" />', ['icon' => $icon]),
+                'position' => 'toast-top toast-end',
+                'timeout' => '5000',
+            ],
+        ]));
+    }
+
     protected function validateProvider($provider): void
     {
         if (! in_array($provider, explode(',', config('services.enabled_login_providers')))) {
@@ -104,8 +209,11 @@ class ConnectedAccountController extends Controller
         }
     }
 
-    public function verify(ConnectedAccount $connected_account)
+    public function verify(Request $request, ConnectedAccount $connected_account)
     {
+        // the link was issued to one user; refuse it if the account now belongs to another
+        abort_unless($connected_account->user_id === $request->query('user'), 403);
+
         if (! $connected_account->verified_at) {
 
             // mark request as verified
@@ -119,15 +227,9 @@ class ConnectedAccountController extends Controller
             Auth::login($connected_account->user, true);
         }
 
-        return redirect(route('dashboard'))->with('toast', json_encode([
-            'toast' => [
-                'title' => __('Your :provider account has been connected.', ['provider' => config("services.{$connected_account->provider}.name")]),
-                'description' => null,
-                'css' => 'alert-success',
-                'icon' => Blade::render("<x-ui.icon class='w-7 h-7' name='o-check-circle' />"),
-                'position' => 'toast-top toast-end',
-                'timeout' => '5000',
-            ],
-        ]));
+        return $this->redirectWithToast(
+            route('dashboard'),
+            __('Your :provider account has been connected.', ['provider' => config("services.{$connected_account->provider}.name")]),
+        );
     }
 }

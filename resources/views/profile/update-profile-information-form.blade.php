@@ -1,12 +1,16 @@
 <?php
 
+use App\Traits\ConfirmsPasswords;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
 use Livewire\Volt\Component;
 use Livewire\WithFileUploads;
+use Livewire\Attributes\Locked;
+use Illuminate\Support\Str;
 
 new class extends Component
 {
+    use ConfirmsPasswords;
     use WithFileUploads;
 
     /**
@@ -28,6 +32,7 @@ new class extends Component
      *
      * @var bool
      */
+    #[Locked]
     public $verificationLinkSent = false;
 
     /**
@@ -53,6 +58,13 @@ new class extends Component
     {
         $this->resetErrorBag();
 
+        // password reset links go to this address, so changing it needs the password, like changing the password does
+        if ($this->emailIsChanging() && ! $this->passwordIsConfirmed()) {
+            $this->startConfirmingPassword(md5('updateProfileInformation'));
+
+            return null;
+        }
+
         $updater->update(
             Auth::user(),
             $this->photo
@@ -67,6 +79,15 @@ new class extends Component
         $this->dispatch('saved');
 
         $this->dispatch('refresh-navigation-menu');
+    }
+
+    /**
+     * Determine if the submitted email differs from the user's current one.
+     */
+    protected function emailIsChanging(): bool
+    {
+        // emails are stored in lower case, so a change of case alone isn't a new address
+        return Str::lower(trim((string) ($this->state['email'] ?? ''))) !== Auth::user()->email;
     }
 
     /**
@@ -104,6 +125,7 @@ new class extends Component
     }
 }; ?>
 
+<div>
 <x-forms.form-section submit="updateProfileInformation">
     <x-slot name="title">
         {{ __('Profile Information') }}
@@ -203,3 +225,7 @@ new class extends Component
         </x-ui.button>
     </x-slot>
 </x-forms.form-section>
+
+{{-- Saving a new email opens this dialog, and saves again once the password is confirmed. It sits outside the form so its buttons don't submit it. --}}
+<x-forms.confirms-password wire:then="updateProfileInformation" />
+</div>

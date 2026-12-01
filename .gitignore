@@ -4,6 +4,10 @@
 /public/build
 /public/hot
 /public/storage
+/public/css/filament
+/public/fonts/filament
+/public/js/filament/filament
+/public/js/filament/widgets
 /storage/*.key
 /vendor
 .env
@@ -22,3 +26,5 @@ yarn-error.log
 .DS_Store
 vapor.yml
 .vapor
+.claude
+composer.local.json

@@ -20,6 +20,7 @@ use Filament\Tables\Filters\QueryBuilder;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Number;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class HoldingsTable extends Component implements HasActions, HasSchemas, HasTable
@@ -28,6 +29,7 @@ class HoldingsTable extends Component implements HasActions, HasSchemas, HasTabl
     use InteractsWithSchemas;
     use InteractsWithTable;
 
+    #[Locked]
     public $portfolio;
 
     public function makeFilamentTranslatableContentDriver(): ?TranslatableContentDriver
@@ -73,7 +75,9 @@ class HoldingsTable extends Component implements HasActions, HasSchemas, HasTabl
                     ->sortable(),
                 TextColumn::make('market_data.name')
                     ->label(__('Name'))
-                    ->sortable(),
+                    ->sortable()
+                    ->limit(25)
+                    ->tooltip(fn (TextColumn $column): ?string => mb_strlen((string) $column->getState()) > $column->getCharacterLimit() ? $column->getState() : null),
                 TextColumn::make('quantity')
                     ->label(__('Quantity'))
                     ->sortable(),

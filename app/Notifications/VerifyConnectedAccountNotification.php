@@ -39,14 +39,18 @@ class VerifyConnectedAccountNotification extends Notification implements ShouldQ
         $connected_account = ConnectedAccount::find($this->connected_account_id);
         $provider = config("services.$connected_account->provider.name");
 
-        $url = url()->signedRoute('oauth.verify_connected_account', ['connected_account' => $this->connected_account_id], now()->days($days = 7));
+        // signed for this user too, so the link stops working if the account is later pointed at someone else
+        $url = url()->signedRoute('oauth.verify_connected_account', [
+            'connected_account' => $this->connected_account_id,
+            'user' => $notifiable->getKey(),
+        ], now()->addDays($days = 7));
 
         return (new MailMessage)
             ->greeting('Welcome back!')
             ->subject("Connect your $provider account with Investbrain")
             ->line("You recently attempted to log into an existing Investbrain account using $provider. To safeguard your Investbrain account, please confirm this was you by pressing the 'Connect $provider' button below:")
             ->action("Connect $provider", $url)
-            ->line('If you do not recognize this activity, we recommend [changing your password]('.route('profile.show').") as soon as possible. Otherwise, you can disregard this message. This link will expire in {$days} days.");
+            ->line("If you do not recognize this activity, we recommend changing your password from your profile settings as soon as possible. Otherwise, you can disregard this message. This link will expire in {$days} days.");
     }
 
     /**
