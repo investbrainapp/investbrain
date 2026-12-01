@@ -9,8 +9,10 @@ use App\Models\Portfolio;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class HoldingsTest extends TestCase
 {
@@ -123,6 +125,10 @@ class HoldingsTest extends TestCase
 
     public function test_non_member_cannot_view_holding_page(): void
     {
+        config()->set('investbrain.sentiment_provider', 'adanos');
+        config()->set('adanos.key', 'test-key');
+        Http::fake();
+
         $this->actingAs(User::factory()->create());
 
         $portfolio = Portfolio::factory()->create();
@@ -131,6 +137,64 @@ class HoldingsTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('holding.show', ['portfolio' => $portfolio->id, 'symbol' => 'AAPL']))
             ->assertForbidden();
+
+        Http::assertNothingSent();
+    }
+
+    #[TestWith([null, 'test-key'])]
+    #[TestWith(['adanos', null])]
+    public function test_holding_page_does_not_request_unconfigured_sentiment(?string $provider, ?string $key): void
+    {
+        config()->set('investbrain.sentiment_provider', $provider);
+        config()->set('adanos.key', $key);
+        Http::fake();
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy()->lastYear()->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $this->get(route('holding.show', ['portfolio' => $portfolio->id, 'symbol' => 'AAPL']))
+            ->assertOk()
+            ->assertDontSee('Market sentiment');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_holding_page_continues_when_sentiment_is_unavailable(): void
+    {
+        config()->set('investbrain.sentiment_provider', 'adanos');
+        config()->set('adanos.key', 'test-key');
+        Http::fake(['*' => Http::response([], 503)]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy()->lastYear()->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $this->get(route('holding.show', ['portfolio' => $portfolio->id, 'symbol' => 'AAPL']))
+            ->assertOk()
+            ->assertDontSee('Market sentiment');
+
+        Http::assertSentCount(4);
+    }
+
+    public function test_holding_page_does_not_display_missing_sentiment_as_zero(): void
+    {
+        config()->set('investbrain.sentiment_provider', 'adanos');
+        config()->set('adanos.key', 'test-key');
+        Http::fake([
+            '*/reddit/*' => Http::response(['stocks' => [[
+                'ticker' => 'AAPL', 'buzz_score' => null, 'bullish_pct' => null, 'mentions' => 4,
+            ]]]),
+            '*' => Http::response([], 503),
+        ]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy()->lastYear()->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $this->get(route('holding.show', ['portfolio' => $portfolio->id, 'symbol' => 'AAPL']))
+            ->assertOk()
+            ->assertSee('Market sentiment')
+            ->assertSee('Buzz: -')
+            ->assertSee('Bullish: -')
+            ->assertSee('Mentions: 4');
     }
 
     public function test_read_only_member_cannot_change_holding_options(): void
