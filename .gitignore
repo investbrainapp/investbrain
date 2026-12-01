@@ -28,3 +28,4 @@ vapor.yml
 .vapor
 .claude
 composer.local.json
+composer.lock
