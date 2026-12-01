@@ -306,6 +306,8 @@ The provider reads Reddit, X, News, and Polymarket stock compare endpoints at `h
 
 Without both settings, no Adanos requests are sent. Holding pages continue without sentiment when the provider is unavailable. Sentiment does not change prices, portfolio calculations, or transaction behavior.
 
+Matching uses only the holding symbol. It cannot independently verify the issuer or trading venue. Unavailable data does not establish whether an instrument is supported.
+
 Other sentiment providers can implement `App\Interfaces\MarketSentiment\MarketSentimentInterface` and register their class under `sentiment_interfaces` in `config/investbrain.php`. Select one with `MARKET_SENTIMENT_PROVIDER`. This registry is separate from the market data provider registry.
 
 ## Monitoring market data providers

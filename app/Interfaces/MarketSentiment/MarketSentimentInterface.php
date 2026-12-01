@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 interface MarketSentimentInterface
 {
     /**
-     * Get sentiment metrics keyed by source for a symbol.
+     * @return Collection<string, array{buzz_score: ?float, bullish_pct: ?int, activity: ?int, activity_label: string}>
      */
     public function sentiment(string $symbol): Collection;
 }

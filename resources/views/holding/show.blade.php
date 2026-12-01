@@ -128,9 +128,9 @@
                     @foreach($marketSentiment as $source => $sentiment)
                     <div>
                         <div class="font-bold">{{ str($source)->title() }}</div>
-                        <div>{{ __('Buzz') }}: {{ Number::format($sentiment['buzz_score'], precision: 1) }}/100</div>
-                        <div>{{ __('Bullish') }}: {{ Number::percentage($sentiment['bullish_pct'], 0) }}</div>
-                        <div>{{ str($sentiment['activity_label'])->title() }}: {{ Number::format($sentiment['activity']) }}</div>
+                        <div>{{ __('Buzz') }}: {{ is_null($sentiment['buzz_score']) ? '-' : Number::format($sentiment['buzz_score'], precision: 1).'/100' }}</div>
+                        <div>{{ __('Bullish') }}: {{ is_null($sentiment['bullish_pct']) ? '-' : Number::percentage($sentiment['bullish_pct'], 0) }}</div>
+                        <div>{{ __(ucfirst($sentiment['activity_label'])) }}: {{ is_null($sentiment['activity']) ? '-' : Number::format($sentiment['activity']) }}</div>
                     </div>
                     @endforeach
                 </div>

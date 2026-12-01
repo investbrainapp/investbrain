@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Interfaces\MarketSentiment;
 
 use Illuminate\Http\Client\Pool;
-use Illuminate\Support\Arr;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -44,8 +44,9 @@ class AdanosMarketSentiment implements MarketSentimentInterface
 
     private function fetch(string $symbol): Collection
     {
-        $to = Carbon::now('UTC')->toDateString();
-        $from = Carbon::now('UTC')->subDays(6)->toDateString();
+        $now = Carbon::now('UTC');
+        $to = $now->toDateString();
+        $from = $now->copy()->subDays(6)->toDateString();
 
         $responses = Http::pool(fn (Pool $pool): array => collect(self::SOURCES)
             ->mapWithKeys(fn (string $source): array => [$source => $pool
@@ -53,7 +54,7 @@ class AdanosMarketSentiment implements MarketSentimentInterface
                 ->acceptJson()
                 ->withHeader('X-API-Key', config('adanos.key'))
                 ->timeout(10)
-                ->get("https://api.adanos.org/{$source}/stocks/v1/compare", [
+                ->get("https://api.adanos.com/{$source}/stocks/v1/compare", [
                     'tickers' => $symbol,
                     'from' => $from,
                     'to' => $to,
@@ -61,7 +62,7 @@ class AdanosMarketSentiment implements MarketSentimentInterface
             ->all());
 
         return collect($responses)->mapWithKeys(function ($response, string $source) use ($symbol): array {
-            if (! $response->successful()) {
+            if (! $response instanceof Response || ! $response->successful()) {
                 return [];
             }
 
@@ -74,9 +75,9 @@ class AdanosMarketSentiment implements MarketSentimentInterface
             $activityKey = $source === 'polymarket' ? 'trade_count' : 'mentions';
 
             return [$source => [
-                'buzz_score' => (float) Arr::get($row, 'buzz_score', 0),
-                'bullish_pct' => (int) Arr::get($row, 'bullish_pct', 0),
-                'activity' => (int) Arr::get($row, $activityKey, 0),
+                'buzz_score' => is_numeric($row['buzz_score'] ?? null) ? (float) $row['buzz_score'] : null,
+                'bullish_pct' => is_numeric($row['bullish_pct'] ?? null) ? (int) $row['bullish_pct'] : null,
+                'activity' => is_numeric($row[$activityKey] ?? null) ? (int) $row[$activityKey] : null,
                 'activity_label' => $source === 'polymarket' ? 'trades' : 'mentions',
             ]];
         });
