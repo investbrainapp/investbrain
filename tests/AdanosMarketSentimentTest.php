@@ -142,6 +142,28 @@ class AdanosMarketSentimentTest extends TestCase
         Http::assertSentCount(4);
     }
 
+    public function test_it_keeps_seven_utc_days_when_the_clock_advances_past_midnight(): void
+    {
+        $clock = Carbon::parse('2026-08-24 23:59:58 UTC');
+        Carbon::setTestNow(function () use ($clock): Carbon {
+            $instant = $clock->copy();
+            $clock->addSecond();
+
+            return $instant;
+        });
+        Http::fake(['https://api.adanos.com/*/stocks/v1/compare*' => Http::response([
+            'stocks' => [['ticker' => 'AAPL', 'buzz_score' => 1, 'bullish_pct' => 0, 'mentions' => 1, 'trade_count' => 1]],
+        ])]);
+
+        app(MarketSentimentInterface::class)->sentiment('AAPL');
+
+        Http::assertSentCount(4);
+        foreach (Http::recorded() as [$request]) {
+            $this->assertSame('2026-08-18', $request['from']);
+            $this->assertSame('2026-08-24', $request['to']);
+        }
+    }
+
     public function test_it_fails_when_no_source_returns_sentiment(): void
     {
         Http::fake(['*' => Http::response([], 503)]);
