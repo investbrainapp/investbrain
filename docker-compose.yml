@@ -20,27 +20,28 @@ services:
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
       CACHE_STORE: redis
-      REDIS_HOST: investbrain-redis
+      REDIS_HOST: investbrain-valkey
     volumes:
       - investbrain-storage:/var/app/storage # You can use a volume... 
       # - /path/to/storage:/var/app/storage:delegated # ...or you can use a path on host
     depends_on:
       - pgsql
-      - redis
+      - valkey
     networks:
       - investbrain-network
-  redis: # Valkey is a drop-in Redis replacement. Names are kept as "redis" so existing installs and .env files keep working.
+  valkey:
     image: valkey/valkey:9-alpine
-    container_name: investbrain-redis
+    container_name: investbrain-valkey
     restart: unless-stopped
     tty: true
     command:
       - --loglevel warning
-      - --rdb-version-check relaxed # Lets Valkey load data saved by newer Redis versions
     volumes:
-      - investbrain-redis:/data
+      - investbrain-valkey:/data
     networks:
-      - investbrain-network
+      investbrain-network:
+        aliases:
+          - investbrain-redis # Keeps older .env files with REDIS_HOST=investbrain-redis working
   pgsql:
     image: postgres:15-alpine
     container_name: investbrain-pgsql
@@ -56,5 +57,5 @@ services:
       - investbrain-network
 volumes:
   investbrain-storage:
-  investbrain-redis:
+  investbrain-valkey:
   investbrain-pgsql:

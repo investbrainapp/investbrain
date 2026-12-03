@@ -84,14 +84,14 @@ Investbrain is a [Laravel](https://laravel.com) application.
 
 ## Setting up a development environment
 
-These steps run the app directly on your machine with PHP, and use Docker only for PostgreSQL and Redis. That gives you the fastest edit-and-reload loop.
+These steps run the app directly on your machine with PHP, and use Docker only for PostgreSQL and Valkey. That gives you the fastest edit-and-reload loop.
 
 ### Prerequisites
 
 - **PHP 8.4** with the `gd`, `intl`, `mbstring`, `zip`, `pdo_pgsql`, and `pdo_sqlite` extensions. This is the version the official Docker image uses, so developing on it avoids surprises when your change runs in the container.
 - **[Composer](https://getcomposer.org)**
 - **Node.js 20 or newer** and npm
-- **[Docker](https://docs.docker.com/engine/install/)**, for PostgreSQL and Redis (or install them locally if you prefer)
+- **[Docker](https://docs.docker.com/engine/install/)**, for PostgreSQL and Valkey (or install them locally if you prefer)
 - **Git**
 
 On macOS, [Herd](https://herd.laravel.com) or [Yerd](https://yerd.app/) installs PHP, Composer, and Node for you (choose PHP 8.4 in its settings). On Linux, install PHP and the extensions from your distribution's packages.
@@ -132,7 +132,7 @@ REDIS_HOST=127.0.0.1
 MAIL_MAILER=log
 ```
 
-### 4. Start PostgreSQL and Redis
+### 4. Start PostgreSQL and Valkey
 
 The compose file doesn't publish either service to the host, so run separate containers for them:
 
@@ -141,7 +141,7 @@ docker run -d --name investbrain-dev-pgsql -p 127.0.0.1:5432:5432 -e POSTGRES_DB
 ```
 
 ```bash
-docker run -d --name investbrain-dev-redis -p 127.0.0.1:6379:6379 valkey/valkey:9-alpine
+docker run -d --name investbrain-dev-valkey -p 127.0.0.1:6379:6379 valkey/valkey:9-alpine
 ```
 
 The database credentials match the defaults in `.env.example` (`investbrain` / `investbrain` / `investbrain`).
@@ -242,7 +242,7 @@ Changes you make in `packages/frankfurter-client` now take effect straight away.
 
 ## Running the tests
 
-Tests use an in-memory SQLite database, the `array` cache, a synchronous queue, and the `fake` market data provider (see [`phpunit.xml`](https://github.com/investbrainapp/investbrain/blob/main/phpunit.xml)). They don't need PostgreSQL, Redis, or a network connection.
+Tests use an in-memory SQLite database, the `array` cache, a synchronous queue, and the `fake` market data provider (see [`phpunit.xml`](https://github.com/investbrainapp/investbrain/blob/main/phpunit.xml)). They don't need PostgreSQL, Valkey, or a network connection.
 
 ```bash
 # The whole suite

@@ -59,7 +59,7 @@ If you're the only user, or you'd rather invite people by [sharing a portfolio](
 | --- | --- | --- | --- |
 | `app` | `investbrain-app` | `investbrainapp/investbrain:latest` | Nginx, PHP-FPM, the scheduler, and two queue workers, all managed by Supervisor inside one container |
 | `pgsql` | `investbrain-pgsql` | `postgres:15-alpine` | The database |
-| `redis` | `investbrain-redis` | `valkey/valkey:9-alpine` | Cache, sessions, and the job queue. This is [Valkey](https://valkey.io), a drop-in Redis replacement. The service, container, volume, and `REDIS_*` settings keep their Redis names so existing installs keep working. |
+| `valkey` | `investbrain-valkey` | `valkey/valkey:9-alpine` | Cache, sessions, and the job queue. [Valkey](https://valkey.io) is a drop-in Redis replacement, so the app's settings still use the `redis` driver and `REDIS_*` names. |
 
 Three named volumes keep your data across restarts and upgrades:
 
@@ -67,7 +67,7 @@ Three named volumes keep your data across restarts and upgrades:
 | --- | --- | --- |
 | `investbrain-storage` | `/var/app/storage` in `app` | Logs, uploads, the auto-generated `APP_KEY` (`storage/app/.key`), and the OAuth signing keys (`storage/oauth-*.key`) |
 | `investbrain-pgsql` | `/var/lib/postgresql/data` in `pgsql` | All portfolio, transaction, and user data |
-| `investbrain-redis` | `/data` in `redis` | Cache and queued jobs |
+| `investbrain-valkey` | `/data` in `valkey` | Cache and queued jobs |
 
 ## What happens on startup
 
@@ -175,7 +175,7 @@ docker compose up -d
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION` | SMTP server settings. | none |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | Sender address and name. | `hello@example.com`, `Investbrain` |
 
-**Database and Redis**
+**Database and Valkey**
 
 These are already set correctly in the compose file. Only change them if you know you need to.
 
@@ -184,7 +184,7 @@ These are already set correctly in the compose file. Only change them if you kno
 | `DB_CONNECTION` | `pgsql` |
 | `DB_HOST`, `DB_PORT` | `investbrain-pgsql`, `5432` |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | `investbrain` |
-| `REDIS_HOST` | `investbrain-redis` |
+| `REDIS_HOST` | `investbrain-valkey` |
 
 ### Changing the port
 
@@ -431,14 +431,32 @@ Emails are sent by the background queue workers, which run inside the `app` cont
 
 ```bash
 docker compose pull
-docker compose up -d
+docker compose up -d --remove-orphans
 ```
 
-This downloads the latest images and recreates the containers. Database migrations run automatically on startup. Your data is kept in the volumes.
+This downloads the latest images and recreates the containers. `--remove-orphans` stops containers for services that have been removed from the compose file. Database migrations run automatically on startup. Your data is kept in the volumes.
 
 It's a good idea to back up before updating. The running version is printed at the top of the `app` container's log on startup.
 
 Don't change the major version of the `postgres` image (for example from `15` to `16`) on an existing database volume. PostgreSQL can't read data files from a different major version. To upgrade PostgreSQL, dump the database, start a fresh volume with the new version, and restore.
+
+### Moving from Redis to Valkey
+
+Older versions of the compose file ran Redis in a `redis` service. It's now Valkey in a `valkey` service, with a new `investbrain-valkey` volume. Update with the commands above, including `--remove-orphans`, so the old `investbrain-redis` container is removed. If you skip it, the old container keeps running and the app may keep connecting to it.
+
+Valkey starts empty, so everyone is signed out once, cached market data is fetched again, and any jobs still waiting in the queue are dropped. Your portfolios and transactions are in PostgreSQL and aren't affected.
+
+If you set `REDIS_HOST=investbrain-redis` in an `.env` file, it keeps working, but you can change it to `investbrain-valkey`. Once everything is running, you can delete the old Redis volume. Docker Compose adds the project name to the front of volume names, usually the name of the folder holding `docker-compose.yml`, so look it up first:
+
+```bash
+docker volume ls --filter name=investbrain-redis
+```
+
+Then remove it by the name shown, for example:
+
+```bash
+docker volume rm investbrain_investbrain-redis
+```
 
 ## Command line utilities
 
