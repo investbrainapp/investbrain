@@ -64,12 +64,7 @@ fi
 # Enable browser impersonation (curl-impersonate, on by default) by putting the bundled libcurl
 # ahead of the system one on the dynamic linker's search path for every process, `docker exec` included
 LD_PATH_FILE="/etc/ld-musl-$(uname -m).path"
-case "$(printf '%s' "$CURL_IMPERSONATE" | tr '[:upper:]' '[:lower:]')" in
-    ""|false|0|off|no) impersonate_browser=0 ;;
-    *) impersonate_browser=1 ;;
-esac
-
-if [ $impersonate_browser -eq 1 ]; then
+if [ -n "$CURL_IMPERSONATE" ] && [ "$CURL_IMPERSONATE" != "false" ]; then
     printf '%s\n' /usr/local/lib/curl-impersonate /lib /usr/local/lib /usr/lib > "$LD_PATH_FILE"
 
     # An unknown browser makes every curl_init() fail, which would break all outbound requests
@@ -89,7 +84,9 @@ if [ $impersonate_browser -eq 1 ]; then
         unset CURL_IMPERSONATE
     fi
 else
+    # The Yahoo library drops its User-Agent whenever CURL_IMPERSONATE is set, even to "false"
     rm -f "$LD_PATH_FILE"
+    unset CURL_IMPERSONATE
     echo -e "\n > Browser impersonation is off... "
 fi
 

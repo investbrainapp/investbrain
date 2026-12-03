@@ -11,12 +11,7 @@ use App\Interfaces\MarketData\Types\Split;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Scheb\YahooFinanceApi\ApiClient;
-use Scheb\YahooFinanceApi\Context\ContextManager;
-use Scheb\YahooFinanceApi\Context\Provider\CookieProvider;
-use Scheb\YahooFinanceApi\Context\Provider\CrumbProvider;
-use Scheb\YahooFinanceApi\Context\Storage\CachedSessionContextStorage;
-use Scheb\YahooFinanceApi\ResultDecoder;
-use Scheb\YahooFinanceApi\ValueMapper;
+use Scheb\YahooFinanceApi\ApiClientFactory as YahooFinance;
 
 class YahooMarketData implements MarketDataInterface
 {
@@ -24,14 +19,18 @@ class YahooMarketData implements MarketDataInterface
 
     public function __construct()
     {
-        // Assembled like ApiClientFactory::createApiClient(), but with our own HTTP client factory, so requests
-        // follow the investbrain.curl_impersonate config rather than the library's own CURL_IMPERSONATE check
-        $this->client = new ApiClient(
-            new ContextManager(
-                new CachedSessionContextStorage(new YahooHttpClientFactory, app('cache.psr6'), 3600, 'yahoo_finance_session_context'),
-                new CrumbProvider(new CookieProvider),
-            ),
-            new ResultDecoder(new ValueMapper),
+        $clientOptions = ['headers' => ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36']];
+
+        // With curl-impersonate the library swaps our User-Agent for the browser's own. Guzzle pins HTTP/1.1
+        // by default, which a real browser never offers, so ask for HTTP/2 to keep the TLS fingerprint intact.
+        if (config('investbrain.curl_impersonate') && str_contains(curl_version()['version'], 'IMPERSONATE')) {
+            $clientOptions['version'] = 2.0;
+        }
+
+        // create yahoo finance client factory
+        $this->client = YahooFinance::createApiClient(
+            clientOptions: $clientOptions,
+            cache: app('cache.psr6')
         );
     }
 
