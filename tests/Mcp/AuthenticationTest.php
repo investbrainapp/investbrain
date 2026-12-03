@@ -241,6 +241,27 @@ class AuthenticationTest extends TestCase
         $this->assertDatabaseCount('backup_export_jobs', 0);
     }
 
+    public function test_mcp_client_tokens_are_short_lived_and_can_be_refreshed(): void
+    {
+        $tokens = $this->completeOAuthFlow();
+
+        $this->assertSame(3600, $tokens['expires_in']);
+
+        $refreshed = $this->postJson(route('passport.token'), [
+            'grant_type' => 'refresh_token',
+            'client_id' => $tokens['client_id'],
+            'refresh_token' => $tokens['refresh_token'],
+        ])
+            ->assertOk()
+            ->json();
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($refreshed['access_token'])
+            ->postJson(self::MCP_PATH, $this->initializePayload(), $this->mcpHeaders())
+            ->assertOk();
+    }
+
     public function test_user_can_deny_the_consent_screen(): void
     {
         $clientId = $this->registerClient();
