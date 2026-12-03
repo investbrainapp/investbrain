@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Support\AverageCost;
+use App\Support\Quantity;
 use App\Traits\HasMarketData;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -190,14 +191,16 @@ class Holding extends Model
             ->select(['transactions.symbol', 'transactions.portfolio_id'])
             ->selectRaw("{$day} AS day")
             ->selectRaw('SUM(SUM('.Transaction::signedQuantitySql().")) OVER (PARTITION BY transactions.symbol, transactions.portfolio_id ORDER BY {$day}) AS owned")
+            ->selectRaw("SUM(SUM(CASE WHEN transactions.transaction_type = 'BUY' THEN transactions.quantity ELSE 0 END)) OVER (PARTITION BY transactions.symbol, transactions.portfolio_id ORDER BY {$day}) AS bought")
             ->whereIn('transactions.portfolio_id', $portfolioIds)
             ->groupBy(['transactions.symbol', 'transactions.portfolio_id', DB::raw($day)]);
 
+        // sold out when what's owned is zero, give or take the error from adding up the quantities (see Quantity)
         $soldOut = DB::query()
             ->fromSub($sharesOwnedByDay, 'shares_owned_by_day')
             ->select(['symbol', 'portfolio_id'])
             ->selectRaw('MAX(day) AS sold_out_on')
-            ->whereRaw('owned < 0.00005')
+            ->whereRaw('owned <= ? * (CASE WHEN bought > 1 THEN bought ELSE 1 END)', [Quantity::TOLERANCE])
             ->groupBy(['symbol', 'portfolio_id']);
 
         $currentPurchase = "transactions.transaction_type = 'BUY' AND (sold_out.sold_out_on IS NULL OR {$day} > sold_out.sold_out_on)";
@@ -299,7 +302,7 @@ class Holding extends Model
 
         // update holding
         $this->fill([
-            'quantity' => round($averageCost->quantity, 4),
+            'quantity' => $averageCost->quantity,
             'average_cost_basis' => $averageCost->averageCostBasis(),
             'total_cost_basis' => $averageCost->totalCost,
             'realized_gain_dollars' => $realized_gain_dollars,
@@ -362,7 +365,7 @@ class Holding extends Model
 
             $performance->put($date, (object) [
                 'date' => $date,
-                'owned' => round($averageCost->quantity, 3),
+                'owned' => $averageCost->quantity,
                 'cost_basis' => $averageCost->totalCostBase,
                 'realized_gains' => $realized_gains,
             ]);
