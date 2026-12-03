@@ -35,21 +35,18 @@ class YahooMarketData implements MarketDataInterface
     }
 
     /**
-     * Whether requests impersonate a browser: CURL_IMPERSONATE names one and PHP's curl is curl-impersonate.
+     * Whether requests impersonate a browser: investbrain.curl_impersonate names one and PHP's curl is curl-impersonate.
      *
-     * The Yahoo library drops our User-Agent whenever the variable is set, whatever its value, so it is
-     * removed from the environment when it turns impersonation off (such as "false") or when
-     * curl-impersonate isn't loaded, which would otherwise send requests with no User-Agent at all.
+     * The Yahoo library and curl-impersonate both read the CURL_IMPERSONATE environment variable directly, and the
+     * library drops our User-Agent whenever it is set, whatever its value. So the variable is set to the configured
+     * browser, or removed when impersonation is off or curl-impersonate isn't loaded, which would otherwise send
+     * requests with no User-Agent at all.
      */
     protected function resolveBrowserImpersonation(): bool
     {
-        $browser = getenv('CURL_IMPERSONATE');
+        $browser = config('investbrain.curl_impersonate');
 
-        if ($browser === false) {
-            return false;
-        }
-
-        $isTurnedOff = in_array(strtolower(trim($browser)), ['', 'false', '0', 'off', 'no'], true);
+        $isTurnedOff = ! is_string($browser) || in_array(strtolower(trim($browser)), ['', 'false', '0', 'off', 'no'], true);
         $isCurlImpersonateLoaded = str_contains(curl_version()['version'], 'IMPERSONATE');
 
         if ($isTurnedOff || ! $isCurlImpersonateLoaded) {
@@ -57,6 +54,8 @@ class YahooMarketData implements MarketDataInterface
 
             return false;
         }
+
+        putenv("CURL_IMPERSONATE={$browser}");
 
         return true;
     }

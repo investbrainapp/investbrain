@@ -23,6 +23,7 @@ class YahooBrowserImpersonationTest extends TestCase
     public function test_turning_impersonation_off_keeps_the_user_agent_on_yahoo_requests(): void
     {
         putenv('CURL_IMPERSONATE=false');
+        config()->set('investbrain.curl_impersonate', false);
 
         new YahooMarketData;
 
@@ -36,6 +37,7 @@ class YahooBrowserImpersonationTest extends TestCase
         }
 
         putenv('CURL_IMPERSONATE=chrome152');
+        config()->set('investbrain.curl_impersonate', 'chrome152');
 
         new YahooMarketData;
 
