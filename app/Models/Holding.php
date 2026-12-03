@@ -100,14 +100,24 @@ class Holding extends Model
             ->where('user_id', auth()->id());
     }
 
+    /**
+     * Joins the market data, adding its columns as market_data_name, market_data_market_value and so on
+     */
     public function scopeWithMarketData($query)
     {
-        return $query->withAggregate('market_data', 'name')
-            ->withAggregate('market_data', 'market_value')
-            ->withAggregate('market_data', 'market_value_base')
-            ->withAggregate('market_data', 'fifty_two_week_low')
-            ->withAggregate('market_data', 'fifty_two_week_high')
-            ->withAggregate('market_data', 'updated_at')
+        // read the columns from the join, rather than looking each one up again in a subquery per row
+        if (is_null($query->getQuery()->columns)) {
+            $query->select('holdings.*');
+        }
+
+        return $query->addSelect([
+            'market_data.name as market_data_name',
+            'market_data.market_value as market_data_market_value',
+            'market_data.market_value_base as market_data_market_value_base',
+            'market_data.fifty_two_week_low as market_data_fifty_two_week_low',
+            'market_data.fifty_two_week_high as market_data_fifty_two_week_high',
+            'market_data.updated_at as market_data_updated_at',
+        ])
             ->join('market_data', 'holdings.symbol', 'market_data.symbol');
     }
 
