@@ -16,8 +16,8 @@ class PortfolioResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        // a portfolio always comes with its transactions
-        $this->resource->loadMissing('transactions');
+        // a portfolio always comes with its transactions, and each transaction gives its market data currency
+        $this->resource->loadMissing('transactions.market_data');
 
         return [
             'id' => $this->id,

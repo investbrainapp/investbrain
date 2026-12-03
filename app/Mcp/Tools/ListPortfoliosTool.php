@@ -27,7 +27,7 @@ class ListPortfoliosTool extends Tool
         ]);
 
         $paginator = Portfolio::myPortfolios()
-            ->with(['users', 'transactions', 'holdings'])
+            ->with(['users', 'transactions.market_data', 'holdings.market_data'])
             ->paginate(
                 perPage: $validated['items_per_page'] ?? 15,
                 page: $validated['page'] ?? 1,

@@ -26,7 +26,7 @@ class PortfolioController extends Controller
     {
         Gate::authorize('readOnly', $portfolio);
 
-        $portfolio->load(['transactions', 'holdings']);
+        $portfolio->load(['transactions', 'holdings.market_data', 'holdings.portfolio']);
 
         // get portfolio metrics
         $metrics = cache()->tags(['metrics-'.$request->user()->id])->remember(

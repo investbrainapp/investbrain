@@ -14,10 +14,12 @@ class DashboardController extends Controller
      */
     public function show(Request $request)
     {
-        $user = $request->user()->load(['portfolios', 'holdings']);
+        // the top performers list shows each holding's market data and portfolio
+        $user = $request->user()->load(['portfolios', 'holdings.market_data', 'holdings.portfolio']);
 
         // the recent activity card only shows the latest five
         $recentTransactions = $user->transactions()
+            ->with(['market_data', 'portfolio'])
             ->orderByDesc('transactions.date')
             ->orderByDesc('transactions.created_at')
             ->limit(5)

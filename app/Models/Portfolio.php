@@ -138,6 +138,7 @@ class Portfolio extends Model
     public function syncDailyChanges(): void
     {
         $holdings = $this->holdings()
+            ->with('market_data')
             ->join('transactions', function ($join) {
                 $join->on('transactions.symbol', '=', 'holdings.symbol')
                     ->where('transactions.portfolio_id', '=', $this->id);
