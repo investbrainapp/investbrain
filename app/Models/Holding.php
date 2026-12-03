@@ -236,10 +236,7 @@ class Holding extends Model
             ->selectRaw("{$costBasis} AS total_cost_basis")
             ->selectRaw("{$marketValue} - {$costBasis} AS total_market_gain_dollars")
             ->leftJoin('market_data', 'market_data.symbol', '=', 'holdings.symbol')
-            ->leftJoin('currency_rates as cr', function ($join) use ($currency) {
-                $join->whereDate('cr.date', '=', now()->toDateString())
-                    ->where('cr.currency', '=', $currency);
-            })
+            ->leftJoin('currency_rates as cr', CurrencyRate::joinOnDay(now(), $currency))
             ->leftJoinSub($transactions, 'holding_transactions', function ($join) {
                 $join->on('holding_transactions.symbol', '=', 'holdings.symbol')
                     ->on('holding_transactions.portfolio_id', '=', 'holdings.portfolio_id');

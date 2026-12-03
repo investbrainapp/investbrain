@@ -74,6 +74,30 @@ class CurrencyRate extends Model
         };
     }
 
+    /**
+     * Join condition for the rate on one given day, for use with leftJoin('currency_rates as cr', ...).
+     *
+     * Compares the date column directly rather than through DATE(), so the (date, currency) key is used
+     * instead of reading every rate in the table for each joined row.
+     */
+    public static function joinOnDay(CarbonInterface|string $day, string $currency, string $alias = 'cr'): \Closure
+    {
+        $day = Carbon::parse($day)->toDateString();
+
+        return function (JoinClause $join) use ($day, $currency, $alias) {
+            $join->where("{$alias}.currency", '=', $currency);
+
+            if (DB::connection()->getDriverName() !== 'sqlite') {
+                $join->where("{$alias}.date", '=', $day);
+
+                return;
+            }
+
+            // rates are stored as 'Y-m-d' or (by Eloquent) 'Y-m-d 00:00:00', see joinOnDate()
+            $join->whereIn("{$alias}.date", [$day, "{$day} 00:00:00"]);
+        };
+    }
+
     public static function current(string $currency): float
     {
         return (float) self::historic($currency);
