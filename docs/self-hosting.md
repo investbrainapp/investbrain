@@ -76,9 +76,10 @@ Every time the `app` container starts, the entrypoint script:
 1. Creates any missing folders under `storage` and fixes their permissions.
 2. Checks for an `APP_KEY`. If none is set in the environment and `storage/app/.key` doesn't exist, it generates one, saves it to `storage/app/.key`, and prints it in the log inside a box of asterisks.
 3. Generates OAuth signing keys (`storage/oauth-private.key` and `storage/oauth-public.key`) if they don't exist. These are used for API tokens and MCP authorization.
-4. Runs database migrations, retrying every 5 seconds for up to a minute while the database starts. If the database still isn't reachable, the container exits.
-5. Clears and rebuilds caches.
-6. Starts Supervisor, which runs Nginx, PHP-FPM, the scheduler, and two queue workers.
+4. Turns on [browser impersonation](#yahoo-finance-browser-impersonation) if `CURL_IMPERSONATE` is set, and checks that it works. If it doesn't, it logs why and starts without it.
+5. Runs database migrations, retrying every 5 seconds for up to a minute while the database starts. If the database still isn't reachable, the container exits.
+6. Clears and rebuilds caches.
+7. Starts Supervisor, which runs Nginx, PHP-FPM, the scheduler, and two queue workers.
 
 The image also has a health check that requests `/up` every 30 seconds. `docker ps` shows the container as `healthy` once it's serving requests.
 
@@ -126,6 +127,7 @@ docker compose up -d
 | `FINNHUB_API_KEY` | Required for the `finnhub` provider. | none |
 | `ALPACA_API_KEY`, `ALPACA_API_SECRET` | Required for the `alpaca` provider. | none |
 | `TWELVEDATA_API_SECRET` | Required for the `twelvedata` provider. | none |
+| `CURL_IMPERSONATE` | Make outgoing requests look like a real browser, such as `chrome142`. Helps when Yahoo Finance rejects requests. See [Yahoo Finance browser impersonation](#yahoo-finance-browser-impersonation). | none (off) |
 
 **Currency**
 
@@ -281,6 +283,20 @@ List several providers, separated by commas, and Investbrain tries them in order
 ```
 
 Here Yahoo Finance is tried first, then Finnhub if Yahoo fails, then Alpha Vantage.
+
+### Yahoo Finance browser impersonation
+
+Yahoo Finance sometimes rejects requests that don't look like they come from a web browser, usually with `429 Too Many Requests`. The Docker image includes [curl-impersonate](https://github.com/lexiforest/curl-impersonate), which makes Investbrain's requests look like they come from a real browser. To turn it on, set `CURL_IMPERSONATE` to a browser version:
+
+```yaml
+      CURL_IMPERSONATE: "chrome142"
+```
+
+Then [apply the change](#applying-configuration-changes). The startup log shows `Browser impersonation is OK (chrome142)` when it's working. If the value isn't a browser that curl-impersonate supports, the log says so and Investbrain starts without impersonation. The supported values are listed in the [curl-impersonate documentation](https://github.com/lexiforest/curl-impersonate/blob/main/docs/fingerprints.rst).
+
+Impersonation applies to all of Investbrain's outgoing requests, not only Yahoo Finance.
+
+If you run Investbrain without Docker, install curl-impersonate yourself as described in the [yahoo-finance-api documentation](https://github.com/scheb/yahoo-finance-api#using-curl-impersonate), then set `CURL_IMPERSONATE` in the environment of PHP-FPM, the scheduler, and the queue workers.
 
 ### Custom providers
 
