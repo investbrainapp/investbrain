@@ -8,9 +8,10 @@ use App\Http\ApiControllers\MarketDataController;
 use App\Http\ApiControllers\PortfolioController;
 use App\Http\ApiControllers\TransactionController;
 use App\Http\ApiControllers\UserController;
+use App\Http\Middleware\EnsurePersonalAccessToken;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:api', 'throttle:api'])->name('api.')->group(function () {
+Route::middleware(['auth:api', EnsurePersonalAccessToken::class, 'throttle:api'])->name('api.')->group(function () {
 
     // user
     Route::get('/me', [UserController::class, 'me'])->name('me');

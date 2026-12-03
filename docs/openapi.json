@@ -1403,7 +1403,8 @@
     "securitySchemes": {
       "api_token": {
         "type": "http",
-        "scheme": "bearer"
+        "scheme": "bearer",
+        "description": "A personal API token created under API Tokens. Tokens granted to MCP clients through OAuth are rejected with 403."
       }
     },
     "parameters": {

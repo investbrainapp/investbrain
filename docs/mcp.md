@@ -163,6 +163,8 @@ List tools return 15 items per page by default, up to 100. Responses use the sam
 
 Go to **Connections** in the Investbrain user menu. Every assistant you've authorized is listed under **Authorized Apps** with what it can do and when you authorized it. Click **Revoke** to cut off access immediately. The assistant will need to go through authorization again to reconnect.
 
+Access granted to an assistant works only with the MCP server, not the [REST API](api.md).
+
 ![The Authorized Apps section listing a connected AI assistant](images/account-settings-authorized-apps.png) 
 
 ## Troubleshooting

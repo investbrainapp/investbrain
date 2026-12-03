@@ -25,7 +25,7 @@ The token acts as you: it can see and change everything your account can, across
 
 The **Manage API Tokens** section on the same page lists your active tokens and when each was created. Click **Delete** next to a token to revoke it immediately. Any script using it will start receiving `401 Unauthorized` responses.
 
-API tokens work only with the REST API. They can't be used with the [MCP server](mcp.md), which uses OAuth instead.
+API tokens work only with the REST API. They can't be used with the [MCP server](mcp.md), which uses OAuth instead. The reverse is also true: access granted to an AI assistant through the MCP server can't be used to call the REST API, which returns `403 Forbidden`.
 
 ## Making requests
 
