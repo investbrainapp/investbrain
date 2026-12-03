@@ -3,7 +3,7 @@ title: "Troubleshooting"
 description: "Fixes for the most common problems on self-hosted instances."
 group: "Running your own instance"
 order: 31
-updated_at: "2026-11-07"
+updated_at: "2026-12-03"
 ---
 # Troubleshooting
 
@@ -184,6 +184,28 @@ If realized gains on sales look off (for example after importing old data), reca
 ```bash
 docker exec -it investbrain-app php artisan fix:cost-basis-for-sales --portfolio=<portfolio_id>
 ```
+
+### Large amounts are a few cents off, or tiny quantities were rounded
+
+Versions before December 2026 stored prices, amounts, and quantities with only about 7 significant digits on PostgreSQL, and rounded quantities to 4 decimal places. Prices over $100,000 lost their cents, and a quantity like 0.00012345 was saved as 0.0001. Updating converts the database automatically: quantities are now stored exactly to 18 decimal places, and everything else to about 15 significant digits.
+
+Values that fit in 7 significant digits, such as $29.99 or 12.5 shares, are restored exactly. Digits that were already lost can't be recovered from the database:
+
+- Recalculate holdings, and rebuild the history of any portfolio whose totals look off:
+
+  ```bash
+  docker exec -it investbrain-app php artisan sync:holdings
+  docker exec -it investbrain-app php artisan sync:daily-change <portfolio_id> --force
+  ```
+
+- Refresh market data and dividends from the provider:
+
+  ```bash
+  docker exec -it investbrain-app php artisan refresh:market-data --force
+  docker exec -it investbrain-app php artisan refresh:dividend-data --force
+  ```
+
+- Edit or re-import any transaction whose price or quantity had more than 7 significant digits, such as a cost basis of $1,234,567.89. An export made before updating holds the already rounded values, so use your broker's records instead.
 
 ## Accounts and email
 
