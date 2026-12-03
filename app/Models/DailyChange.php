@@ -92,12 +92,21 @@ class DailyChange extends Model
             ->selectRaw('('.Transaction::signedQuantitySql().') * dividends.dividend_amount_base * COALESCE(cr.rate, 1) AS dividends_earned')
             ->whereIn('transactions.portfolio_id', $portfolioIds);
 
-        // running totals for each day a portfolio changed, which hold until the next change (next_date)
+        // every day with a daily change, so each one gets its own running total to join to by date
+        $days = DB::table('daily_change as days')
+            ->select('days.portfolio_id')
+            ->selectRaw(Transaction::dateSql('days.date').' AS date')
+            ->selectRaw('0 AS cost_basis')
+            ->selectRaw('0 AS realized_gains')
+            ->selectRaw('0 AS dividends_earned')
+            ->whereIn('days.portfolio_id', $portfolioIds);
+
+        // running totals up to the end of each day, worked out in one pass rather than by matching every
+        // day against every change
         $window = 'OVER (PARTITION BY portfolio_id ORDER BY date)';
         $runningTotals = DB::query()
-            ->fromSub($transactionChanges->unionAll($dividendChanges), 'changes')
+            ->fromSub($transactionChanges->unionAll($dividendChanges)->unionAll($days), 'changes')
             ->select(['portfolio_id', 'date'])
-            ->selectRaw("LEAD(date) {$window} AS next_date")
             ->selectRaw("SUM(SUM(cost_basis)) {$window} AS cost_basis")
             ->selectRaw("SUM(SUM(realized_gains)) {$window} AS realized_gains")
             ->selectRaw("SUM(SUM(dividends_earned)) {$window} AS dividends_earned")
@@ -115,10 +124,7 @@ class DailyChange extends Model
             ->leftJoin('currency_rates as cr', CurrencyRate::joinOnDate('daily_change.date', $currency))
             ->leftJoinSub($runningTotals, 'running_totals', function ($join) {
                 $join->on('running_totals.portfolio_id', '=', 'daily_change.portfolio_id')
-                    ->on('running_totals.date', '<=', 'daily_change.date')
-                    ->where(fn ($join) => $join
-                        ->whereColumn('running_totals.next_date', '>', 'daily_change.date')
-                        ->orWhereNull('running_totals.next_date'));
+                    ->on('running_totals.date', '=', DB::raw(Transaction::dateSql('daily_change.date')));
             })
             ->orderBy('daily_change.date');
     }
