@@ -11,6 +11,7 @@ use App\Livewire\Tables\HoldingsTable;
 use App\Livewire\Tables\TransactionsTable;
 use App\Models\User;
 use App\Support\OidcProvider;
+use Carbon\CarbonInterval;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Filament\Support\Facades\FilamentView;
@@ -71,6 +72,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(ApiController::REQUESTS_PER_MINUTE)->by($request->user()?->id ?: $request->ip()));
 
         Passport::authorizationView('oauth.authorize');
+
+        // tokens issued to OAuth clients (like MCP clients) are short-lived and kept fresh with refresh tokens,
+        // which rotate on each use. personal access tokens are unaffected; they use personalAccessTokensExpireIn
+        Passport::tokensExpireIn(CarbonInterval::hour());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(30));
 
         Passport::tokensCan([
             'mcp:use' => __('View and manage your portfolios, transactions, and holdings'),

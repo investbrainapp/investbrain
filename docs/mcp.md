@@ -157,11 +157,13 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | `update-holding` | Write | Change holding options | `portfolio_id`, `symbol`, `reinvest_dividends` |
 | `show-market-data` | Read | Price, market cap, dividend yield, and other data for a symbol | `symbol` |
 
-List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](rest-api.md#openapi-specification).
+List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](api.md#openapi-specification).
 
 ## Revoking access
 
 Go to **Connections** in the Investbrain user menu. Every assistant you've authorized is listed under **Authorized Apps** with what it can do and when you authorized it. Click **Revoke** to cut off access immediately. The assistant will need to go through authorization again to reconnect.
+
+Access granted to an assistant works only with the MCP server, not the [REST API](api.md). The assistant's access token lasts an hour and is renewed automatically while you keep using it. If an assistant goes unused for 30 days, you'll need to authorize it again.
 
 ![The Authorized Apps section listing a connected AI assistant](images/account-settings-authorized-apps.png) 
 
