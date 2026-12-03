@@ -61,6 +61,32 @@ else
     echo -e "\n > Passport keys are OK... "
 fi
 
+# Enable browser impersonation (curl-impersonate) if CURL_IMPERSONATE is set, by putting the bundled
+# libcurl ahead of the system one on the dynamic linker's search path for every process, `docker exec` included
+LD_PATH_FILE="/etc/ld-musl-$(uname -m).path"
+if [ -n "$CURL_IMPERSONATE" ]; then
+    printf '%s\n' /usr/local/lib/curl-impersonate /lib /usr/local/lib /usr/lib > "$LD_PATH_FILE"
+
+    # An unknown browser makes every curl_init() fail, which would break all outbound requests
+    php -r 'exit(! str_contains(curl_version()["version"], "IMPERSONATE") ? 1 : (curl_init() === false ? 2 : 0));' 2>/dev/null
+    status=$?
+
+    if [ $status -eq 0 ]; then
+        echo -e "\n > Browser impersonation is OK ($CURL_IMPERSONATE)... "
+    else
+        if [ $status -eq 2 ]; then
+            echo -e "\n > Oops! CURL_IMPERSONATE=$CURL_IMPERSONATE is not a supported browser. Browser impersonation is disabled... "
+        else
+            echo -e "\n > Oops! Could not load curl-impersonate. Browser impersonation is disabled... "
+        fi
+
+        rm -f "$LD_PATH_FILE"
+        unset CURL_IMPERSONATE
+    fi
+else
+    rm -f "$LD_PATH_FILE"
+fi
+
 echo -e "\n====================== Running migrations...  ====================== "
 
 # Wait 60 seconds for database to be ready

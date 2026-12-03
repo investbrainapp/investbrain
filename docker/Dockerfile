@@ -38,7 +38,33 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local
     && npm install && npm run build \
     && rm -rf node_modules
 
-# Stage 2: Production stage
+# Stage 2: Fetch libcurl-impersonate (musl build, to match the Alpine production stage)
+FROM alpine:3 AS curl-impersonate
+
+ARG TARGETARCH
+ARG CURL_IMPERSONATE_VERSION=2.3.3
+ARG CURL_IMPERSONATE_SHA256_AMD64=e18a6f634c5588ab75e4bfe9a971beae08b494283c62800d6b077a1f7c500b08
+ARG CURL_IMPERSONATE_SHA256_ARM64=9ffc8d94f9eef1c483002b9b4d9a83dea0868a3525cb32d59694858ddab33337
+
+WORKDIR /tmp/curl-impersonate
+
+# Download, verify, and rename the shared library's SONAME to libcurl.so.4 so PHP's curl extension loads it in place of the system libcurl
+RUN set -eux; \
+    case "$TARGETARCH" in \
+        amd64) arch=x86_64; sha256="$CURL_IMPERSONATE_SHA256_AMD64" ;; \
+        arm64) arch=aarch64; sha256="$CURL_IMPERSONATE_SHA256_ARM64" ;; \
+        *) echo "Unsupported architecture for curl-impersonate: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    apk add --no-cache patchelf; \
+    wget -q -O libcurl-impersonate.tar.gz "https://github.com/lexiforest/curl-impersonate/releases/download/v${CURL_IMPERSONATE_VERSION}/libcurl-impersonate-v${CURL_IMPERSONATE_VERSION}.${arch}-linux-musl.tar.gz"; \
+    echo "$sha256  libcurl-impersonate.tar.gz" | sha256sum -c -; \
+    tar -xzf libcurl-impersonate.tar.gz; \
+    mkdir -p /out; \
+    cp -L libcurl-impersonate.so /out/libcurl.so.4; \
+    cp LICENSE* /out/; \
+    patchelf --set-soname libcurl.so.4 /out/libcurl.so.4
+
+# Stage 3: Production stage
 FROM php:8.4-fpm-alpine
 
 # Set the working directory
@@ -51,6 +77,9 @@ ENV VERSION=$VERSION
 COPY --from=builder /var/app /var/app
 COPY --from=builder /usr/local/etc/php/conf.d /usr/local/etc/php/conf.d
 COPY --from=builder /usr/local/bin/composer /usr/local/bin/composer
+
+# Bundle libcurl-impersonate, enabled at startup only when CURL_IMPERSONATE is set (see entrypoint.sh)
+COPY --from=curl-impersonate /out /usr/local/lib/curl-impersonate
 
 # Install required Alpine packages
 RUN apk add --no-cache \
