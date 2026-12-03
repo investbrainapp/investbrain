@@ -95,6 +95,26 @@ class TransactionsTest extends TestCase
         $this->assertTrue($failed, 'Not permitted to sell more than owned.');
     }
 
+    public function test_cannot_sell_a_fraction_of_a_ten_thousandth_more_than_owned(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $portfolio = Portfolio::factory()->create();
+
+        Transaction::factory()->buy(0.00012345)->date('2026-04-10')->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $rule = new QuantityValidationRule($portfolio, 'AAPL', 'SELL', '2026-04-10', null);
+
+        $failures = [];
+        foreach ([0.00012345, 0.00012346] as $quantity) {
+            $rule->validate('quantity', $quantity, function () use (&$failures, $quantity) {
+                $failures[] = $quantity;
+            });
+        }
+
+        $this->assertSame([0.00012346], $failures);
+    }
+
     public function test_can_sell_shares_bought_on_the_same_day(): void
     {
         $this->actingAs($user = User::factory()->create());

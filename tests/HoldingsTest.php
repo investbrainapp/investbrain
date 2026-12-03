@@ -221,6 +221,55 @@ class HoldingsTest extends TestCase
         $this->assertEquals(150, Holding::query()->portfolio($portfolio->id)->getPortfolioMetrics()->get('total_cost_basis'));
     }
 
+    public function test_holding_keeps_quantities_smaller_than_a_ten_thousandth(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $portfolio = Portfolio::factory()->create();
+
+        Transaction::factory()->buy(0.00012345)->costBasis(90000)->lastMonth()->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $holding = Holding::query()->portfolio($portfolio->id)->symbol('AAPL')->sole();
+
+        $this->assertEqualsWithDelta(0.00012345, $holding->quantity, 1e-12);
+        $this->assertEqualsWithDelta(0.00012345, $holding->dailyPerformance()[now()->toDateString()]->owned, 1e-12);
+    }
+
+    public function test_a_holding_with_a_tiny_quantity_left_is_not_sold_out(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $portfolio = Portfolio::factory()->create();
+
+        Transaction::factory()->buy(1)->costBasis(100)->lastYear()->portfolio($portfolio->id)->symbol('AAPL')->create();
+        Transaction::factory()->sell(0.99996)->salePrice(120)->lastMonth()->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $holding = Holding::query()->portfolio($portfolio->id)->symbol('AAPL')->sole();
+
+        $this->assertEqualsWithDelta(0.00004, $holding->quantity, 1e-12);
+        $this->assertEqualsWithDelta(0.004, $holding->total_cost_basis, 1e-9);
+        $this->assertEqualsWithDelta(100, $holding->average_cost_basis, 1e-6);
+    }
+
+    public function test_selling_every_share_bought_in_fractions_sells_out(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $portfolio = Portfolio::factory()->create();
+
+        // 0.1 + 0.2 isn't exactly 0.3 in floating point
+        Transaction::factory()->buy(0.1)->costBasis(10)->lastYear()->portfolio($portfolio->id)->symbol('AAPL')->create();
+        Transaction::factory()->buy(0.2)->costBasis(10)->sixMonthsAgo()->portfolio($portfolio->id)->symbol('AAPL')->create();
+        Transaction::factory()->sell(0.3)->salePrice(12)->lastMonth()->portfolio($portfolio->id)->symbol('AAPL')->create();
+        Transaction::factory()->buy(1)->costBasis(20)->recent()->portfolio($portfolio->id)->symbol('AAPL')->create();
+
+        $holding = Holding::query()->portfolio($portfolio->id)->symbol('AAPL')->sole();
+
+        $this->assertEquals(1, $holding->quantity);
+        $this->assertEqualsWithDelta(20, $holding->average_cost_basis, 1e-9);
+        $this->assertEqualsWithDelta(20, Holding::query()->portfolio($portfolio->id)->getPortfolioMetrics()->get('total_cost_basis'), 1e-9);
+    }
+
     public function test_backdated_purchase_updates_the_cost_basis_of_later_sales(): void
     {
         $this->actingAs(User::factory()->create());

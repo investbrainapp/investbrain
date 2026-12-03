@@ -14,6 +14,7 @@ use App\Models\Holding;
 use App\Models\MarketData;
 use App\Models\Portfolio;
 use App\Models\Transaction;
+use App\Support\Quantity;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -386,14 +387,14 @@ class BackupImport implements Import, SkipsUnknownSheets, WithMultipleSheets
                             return;
                         }
 
-                        if (round($transaction['quantity'], 4) > round($owned, 4)) {
+                        if (Quantity::exceeds($transaction['quantity'], $owned)) {
 
                             if (! is_null($transaction['row'])) {
                                 $this->addError($this->transactionsSheet->error($transaction['row'], 'quantity', __('You cannot sell :quantity :symbol on :date because only :owned are held in that portfolio on that date.', [
                                     'quantity' => $transaction['quantity'],
                                     'symbol' => $transaction['symbol'],
                                     'date' => $transaction['date'],
-                                    'owned' => round(max($owned, 0), 4),
+                                    'owned' => max($owned, 0),
                                 ]), $transaction['quantity']));
                             }
 

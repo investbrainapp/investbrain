@@ -75,9 +75,10 @@ class AverageCost
             'cost_basis_base' => $this->averageCostBasisBase(),
         ];
 
+        $owned = $this->quantity;
         $this->quantity -= $quantity;
 
-        if (round($this->quantity, 4) <= 0) {
+        if ($this->quantity <= 0 || Quantity::isZero($this->quantity, $owned)) {
             $this->quantity = 0;
             $this->totalCost = 0;
             $this->totalCostBase = 0;
