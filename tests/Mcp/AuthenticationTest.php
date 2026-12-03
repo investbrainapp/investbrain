@@ -6,6 +6,7 @@ namespace Tests\Mcp;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Env;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -126,6 +127,8 @@ class AuthenticationTest extends TestCase
 
     public function test_mcp_server_and_oauth_routes_are_unavailable_when_disabled(): void
     {
+        // a value loaded from .env would be loaded again over this one, so it's cleared first
+        Env::getRepository()->clear('MCP_SERVER_ENABLED');
         $_ENV['MCP_SERVER_ENABLED'] = $_SERVER['MCP_SERVER_ENABLED'] = 'false';
 
         try {
@@ -245,7 +248,8 @@ class AuthenticationTest extends TestCase
     {
         $tokens = $this->completeOAuthFlow();
 
-        $this->assertSame(3600, $tokens['expires_in']);
+        // expires_in is counted from when the response is built, which can be a second after the token was made
+        $this->assertEqualsWithDelta(3600, $tokens['expires_in'], 1);
 
         $refreshed = $this->postJson(route('passport.token'), [
             'grant_type' => 'refresh_token',
