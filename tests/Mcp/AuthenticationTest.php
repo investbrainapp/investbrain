@@ -248,7 +248,8 @@ class AuthenticationTest extends TestCase
     {
         $tokens = $this->completeOAuthFlow();
 
-        $this->assertSame(3600, $tokens['expires_in']);
+        // expires_in is counted from when the response is built, which can be a second after the token was made
+        $this->assertEqualsWithDelta(3600, $tokens['expires_in'], 1);
 
         $refreshed = $this->postJson(route('passport.token'), [
             'grant_type' => 'refresh_token',
