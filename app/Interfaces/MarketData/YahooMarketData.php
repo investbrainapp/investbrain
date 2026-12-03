@@ -23,7 +23,7 @@ class YahooMarketData implements MarketDataInterface
 
         // With curl-impersonate the library swaps our User-Agent for the browser's own. Guzzle pins HTTP/1.1
         // by default, which a real browser never offers, so ask for HTTP/2 to keep the TLS fingerprint intact.
-        if (getenv('CURL_IMPERSONATE') !== false) {
+        if ($this->resolveBrowserImpersonation()) {
             $clientOptions['version'] = 2.0;
         }
 
@@ -32,6 +32,33 @@ class YahooMarketData implements MarketDataInterface
             clientOptions: $clientOptions,
             cache: app('cache.psr6')
         );
+    }
+
+    /**
+     * Whether requests impersonate a browser: CURL_IMPERSONATE names one and PHP's curl is curl-impersonate.
+     *
+     * The Yahoo library drops our User-Agent whenever the variable is set, whatever its value, so it is
+     * removed from the environment when it turns impersonation off (such as "false") or when
+     * curl-impersonate isn't loaded, which would otherwise send requests with no User-Agent at all.
+     */
+    protected function resolveBrowserImpersonation(): bool
+    {
+        $browser = getenv('CURL_IMPERSONATE');
+
+        if ($browser === false) {
+            return false;
+        }
+
+        $isTurnedOff = in_array(strtolower(trim($browser)), ['', 'false', '0', 'off', 'no'], true);
+        $isCurlImpersonateLoaded = str_contains(curl_version()['version'], 'IMPERSONATE');
+
+        if ($isTurnedOff || ! $isCurlImpersonateLoaded) {
+            putenv('CURL_IMPERSONATE');
+
+            return false;
+        }
+
+        return true;
     }
 
     public function exists(string $symbol): bool

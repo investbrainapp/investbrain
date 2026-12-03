@@ -135,7 +135,7 @@ The output lists each symbol and any error.
 
 ### Yahoo Finance returns "429 Too Many Requests"
 
-Yahoo Finance rejects requests that don't look like they come from a web browser, even when you're not making many requests. Turn on [browser impersonation](self-hosting.md#yahoo-finance-browser-impersonation) by setting `CURL_IMPERSONATE` (for example to `chrome142`), or add a [fallback provider](self-hosting.md#fallback).
+Yahoo Finance rejects requests that don't look like they come from a web browser, even when you're not making many requests. Investbrain's Docker image imitates a browser by default, so check the startup log (`docker compose logs app`) for `Browser impersonation is OK`. If it says impersonation is off or disabled, see [Yahoo Finance browser impersonation](self-hosting.md#yahoo-finance-browser-impersonation). You can also add a [fallback provider](self-hosting.md#fallback).
 
 ### "The symbol provided (XYZ) is not valid"
 

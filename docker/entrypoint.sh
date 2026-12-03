@@ -61,10 +61,15 @@ else
     echo -e "\n > Passport keys are OK... "
 fi
 
-# Enable browser impersonation (curl-impersonate) if CURL_IMPERSONATE is set, by putting the bundled
-# libcurl ahead of the system one on the dynamic linker's search path for every process, `docker exec` included
+# Enable browser impersonation (curl-impersonate, on by default) by putting the bundled libcurl
+# ahead of the system one on the dynamic linker's search path for every process, `docker exec` included
 LD_PATH_FILE="/etc/ld-musl-$(uname -m).path"
-if [ -n "$CURL_IMPERSONATE" ]; then
+case "$(printf '%s' "$CURL_IMPERSONATE" | tr '[:upper:]' '[:lower:]')" in
+    ""|false|0|off|no) impersonate_browser=0 ;;
+    *) impersonate_browser=1 ;;
+esac
+
+if [ $impersonate_browser -eq 1 ]; then
     printf '%s\n' /usr/local/lib/curl-impersonate /lib /usr/local/lib /usr/lib > "$LD_PATH_FILE"
 
     # An unknown browser makes every curl_init() fail, which would break all outbound requests
@@ -85,6 +90,7 @@ if [ -n "$CURL_IMPERSONATE" ]; then
     fi
 else
     rm -f "$LD_PATH_FILE"
+    echo -e "\n > Browser impersonation is off... "
 fi
 
 echo -e "\n====================== Running migrations...  ====================== "

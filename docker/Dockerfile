@@ -78,8 +78,10 @@ COPY --from=builder /var/app /var/app
 COPY --from=builder /usr/local/etc/php/conf.d /usr/local/etc/php/conf.d
 COPY --from=builder /usr/local/bin/composer /usr/local/bin/composer
 
-# Bundle libcurl-impersonate, enabled at startup only when CURL_IMPERSONATE is set (see entrypoint.sh)
+# Bundle libcurl-impersonate and impersonate this browser by default (see entrypoint.sh). Set CURL_IMPERSONATE=false
+# to turn it off. When bumping CURL_IMPERSONATE_VERSION, check this browser is still supported.
 COPY --from=curl-impersonate /out /usr/local/lib/curl-impersonate
+ENV CURL_IMPERSONATE=chrome152
 
 # Install required Alpine packages
 RUN apk add --no-cache \
