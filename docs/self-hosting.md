@@ -296,7 +296,7 @@ Impersonation applies to all of Investbrain's outgoing requests, not only Yahoo 
 
 To imitate a different browser, set `CURL_IMPERSONATE` to one of the values in the [curl-impersonate documentation](https://github.com/lexiforest/curl-impersonate/blob/main/docs/fingerprints.rst), such as `firefox147`. If the value isn't a browser the bundled curl-impersonate supports, the startup log says so and Investbrain starts without impersonation. Either way, [apply the change](#applying-configuration-changes) afterwards.
 
-If you run Investbrain without Docker, it's off unless you set it up. Install curl-impersonate as described in the [yahoo-finance-api documentation](https://github.com/scheb/yahoo-finance-api#using-curl-impersonate) and set `LD_PRELOAD` in the environment of PHP-FPM, the scheduler, and the queue workers. Then set `CURL_IMPERSONATE` to a browser, such as `chrome152`, in your `.env` file.
+If you run Investbrain without Docker, it's off unless you set it up. Install curl-impersonate as described in the [yahoo-finance-api documentation](https://github.com/scheb/yahoo-finance-api#using-curl-impersonate) then set `LD_PRELOAD`, and `CURL_IMPERSONATE` to a browser such as `chrome152`, in the environment of PHP-FPM, the scheduler, and the queue workers.
 
 ### Custom providers
 
