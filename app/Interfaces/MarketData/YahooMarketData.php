@@ -19,10 +19,17 @@ class YahooMarketData implements MarketDataInterface
 
     public function __construct()
     {
+        $clientOptions = ['headers' => ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36']];
+
+        // With curl-impersonate the library swaps our User-Agent for the browser's own. Guzzle pins HTTP/1.1
+        // by default, which a real browser never offers, so ask for HTTP/2 to keep the TLS fingerprint intact.
+        if (config('investbrain.curl_impersonate') && str_contains(curl_version()['version'], 'IMPERSONATE')) {
+            $clientOptions['version'] = 2.0;
+        }
 
         // create yahoo finance client factory
         $this->client = YahooFinance::createApiClient(
-            clientOptions: ['headers' => ['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36']],
+            clientOptions: $clientOptions,
             cache: app('cache.psr6')
         );
     }

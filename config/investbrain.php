@@ -14,6 +14,8 @@ return [
 
     'provider' => env('MARKET_DATA_PROVIDER', 'yahoo'),
 
+    'curl_impersonate' => env('CURL_IMPERSONATE'), // browser for curl-impersonate to imitate, e.g. chrome152 (the Docker image's default); false turns it off
+
     'interfaces' => [
         'yahoo' => YahooMarketData::class,
         'alphavantage' => AlphaVantageMarketData::class,

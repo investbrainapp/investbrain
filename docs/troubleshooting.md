@@ -133,6 +133,10 @@ docker exec -it investbrain-app php artisan refresh:market-data --force
 
 The output lists each symbol and any error.
 
+### Yahoo Finance returns "429 Too Many Requests"
+
+Yahoo Finance rejects requests that don't look like they come from a web browser, even when you're not making many requests. Investbrain's Docker image imitates a browser by default, so check the startup log (`docker compose logs app`) for `Browser impersonation is OK`. If it says impersonation is off or disabled, see [Yahoo Finance browser impersonation](self-hosting.md#yahoo-finance-browser-impersonation). You can also add a [fallback provider](self-hosting.md#fallback).
+
 ### "The symbol provided (XYZ) is not valid"
 
 Your market data provider doesn't recognize the symbol. Check the format your provider expects. Exchange suffixes vary: for example, Yahoo Finance uses `VOD.L` for London and `SHOP.TO` for Toronto. Symbols that work with one provider may not work with another.
