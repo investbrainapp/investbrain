@@ -215,11 +215,7 @@ class Transaction extends Model
 
     public function scopeMyTransactions($query): Builder
     {
-        return $query->whereHas('portfolio', function ($query) {
-            $query->whereHas('users', function ($query) {
-                $query->where('id', auth()->id());
-            });
-        });
+        return $query->whereIn('transactions.portfolio_id', Portfolio::idsForUser(auth()->id()));
     }
 
     /**

@@ -44,18 +44,12 @@ class DailyChange extends Model
 
     public function scopeMyDailyChanges($query)
     {
-        return $query->whereHas('portfolio', function ($query) {
-            $query->whereHas('users', function ($query) {
-                return $query->where('id', auth()->id());
-            });
-        });
+        return $query->whereIn('daily_change.portfolio_id', Portfolio::idsForUser(auth()->id()));
     }
 
     public function scopeWithoutWishlists($query)
     {
-        return $query->whereHas('portfolio', function ($query) {
-            $query->where('portfolios.wishlist', 0);
-        });
+        return $query->whereIn('daily_change.portfolio_id', Portfolio::idsWithoutWishlists());
     }
 
     /**

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,29 @@ class Portfolio extends Model
     {
         return $this->morphOne(ChatWithConversation::class, 'chatable')
             ->where('user_id', auth()->id());
+    }
+
+    /**
+     * Ids of the portfolios a user has access to, as a subquery
+     *
+     * Filtering on these with whereIn() looks the rows up by portfolio_id, where whereHas() would check
+     * each row of the table against the user's access in turn.
+     */
+    public static function idsForUser(?string $userId): QueryBuilder
+    {
+        return DB::table('portfolio_user')
+            ->select('portfolio_user.portfolio_id')
+            ->where('portfolio_user.user_id', $userId);
+    }
+
+    /**
+     * Ids of the portfolios that aren't wishlists, as a subquery
+     */
+    public static function idsWithoutWishlists(): QueryBuilder
+    {
+        return DB::table('portfolios')
+            ->select('portfolios.id')
+            ->where('portfolios.wishlist', 0);
     }
 
     public function scopeMyPortfolios($query)

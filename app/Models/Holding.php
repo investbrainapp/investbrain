@@ -143,16 +143,12 @@ class Holding extends Model
 
     public function scopeWithoutWishlists($query)
     {
-        return $query->whereHas('portfolio', function ($query) {
-            $query->where('portfolios.wishlist', 0);
-        });
+        return $query->whereIn('holdings.portfolio_id', Portfolio::idsWithoutWishlists());
     }
 
     public function scopeMyHoldings($query, $userId = null)
     {
-        return $query->whereHas('portfolio', function ($query) use ($userId) {
-            $query->whereRelation('users', 'id', $userId ?? auth()->user()->id);
-        });
+        return $query->whereIn('holdings.portfolio_id', Portfolio::idsForUser($userId ?? auth()->user()->id));
     }
 
     /**
