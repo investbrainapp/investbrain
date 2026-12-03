@@ -45,7 +45,7 @@ class Portfolio extends Model
         'wishlist' => 'boolean',
     ];
 
-    protected $with = ['users', 'transactions'];
+    protected $with = ['users'];
 
     public function users()
     {

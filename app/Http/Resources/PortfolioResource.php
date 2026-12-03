@@ -16,13 +16,16 @@ class PortfolioResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // a portfolio always comes with its transactions
+        $this->resource->loadMissing('transactions');
+
         return [
             'id' => $this->id,
             'title' => $this->title,
             'notes' => $this->notes,
             'wishlist' => $this->wishlist,
             'owner' => UserResource::make($this->owner),
-            'transactions' => TransactionResource::collection($this->whenLoaded('transactions')),
+            'transactions' => TransactionResource::collection($this->transactions),
             'holdings' => HoldingResource::collection($this->whenLoaded('holdings')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
