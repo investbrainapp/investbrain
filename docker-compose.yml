@@ -14,9 +14,9 @@ services:
       DB_CONNECTION: pgsql
       DB_HOST: investbrain-pgsql
       DB_PORT: 5432
-      DB_DATABASE: investbrain
-      DB_USERNAME: investbrain
-      DB_PASSWORD: investbrain
+      DB_DATABASE: ${DB_DATABASE:-investbrain}
+      DB_USERNAME: ${DB_USERNAME:-investbrain}
+      DB_PASSWORD: ${DB_PASSWORD:-investbrain}
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
       CACHE_STORE: redis
