@@ -7,7 +7,7 @@ updated_at: "2026-11-07"
 ---
 # Self-Hosting
 
-The only supported way to self-host Investbrain is with the official Docker image and the [`docker-compose.yml`](https://github.com/investbrainapp/investbrain/blob/main/docker-compose.yml) file in this repository. It bundles everything you need: the web app, a background queue, a task scheduler, PostgreSQL, and Redis.
+The only supported way to self-host Investbrain is with the official Docker image and the [`docker-compose.yml`](https://github.com/investbrainapp/investbrain/blob/main/docker-compose.yml) file in this repository. It bundles everything you need: the web app, a background queue, a task scheduler, PostgreSQL, and Valkey (an open source, Redis-compatible store).
 
 If you'd rather not run a server, [Investbrain Cloud](https://investbra.in) runs the same app with nothing to install or manage. 
 
@@ -59,7 +59,7 @@ If you're the only user, or you'd rather invite people by [sharing a portfolio](
 | --- | --- | --- | --- |
 | `app` | `investbrain-app` | `investbrainapp/investbrain:latest` | Nginx, PHP-FPM, the scheduler, and two queue workers, all managed by Supervisor inside one container |
 | `pgsql` | `investbrain-pgsql` | `postgres:15-alpine` | The database |
-| `redis` | `investbrain-redis` | `redis:alpine` | Cache, sessions, and the job queue |
+| `redis` | `investbrain-redis` | `valkey/valkey:9-alpine` | Cache, sessions, and the job queue. This is [Valkey](https://valkey.io), a drop-in Redis replacement. The service, container, volume, and `REDIS_*` settings keep their Redis names so existing installs keep working. |
 
 Three named volumes keep your data across restarts and upgrades:
 

@@ -29,13 +29,14 @@ services:
       - redis
     networks:
       - investbrain-network
-  redis:
-    image: redis:alpine
+  redis: # Valkey is a drop-in Redis replacement. Names are kept as "redis" so existing installs and .env files keep working.
+    image: valkey/valkey:9-alpine
     container_name: investbrain-redis
     restart: unless-stopped
     tty: true
     command:
       - --loglevel warning
+      - --rdb-version-check relaxed # Lets Valkey load data saved by newer Redis versions
     volumes:
       - investbrain-redis:/data
     networks:

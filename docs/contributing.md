@@ -55,7 +55,7 @@ Investbrain is a [Laravel](https://laravel.com) application.
 | Import and export | [Laravel Excel](https://laravel-excel.com) |
 | API filtering | [spatie/laravel-query-builder](https://spatie.be/docs/laravel-query-builder) |
 | Database | PostgreSQL in production, in-memory SQLite in tests |
-| Cache, sessions, queue | Redis |
+| Cache, sessions, queue | [Valkey](https://valkey.io) (Redis-compatible) |
 | Tests | PHPUnit |
 
 ### Where things live
@@ -141,7 +141,7 @@ docker run -d --name investbrain-dev-pgsql -p 127.0.0.1:5432:5432 -e POSTGRES_DB
 ```
 
 ```bash
-docker run -d --name investbrain-dev-redis -p 127.0.0.1:6379:6379 redis:alpine
+docker run -d --name investbrain-dev-redis -p 127.0.0.1:6379:6379 valkey/valkey:9-alpine
 ```
 
 The database credentials match the defaults in `.env.example` (`investbrain` / `investbrain` / `investbrain`).
