@@ -100,14 +100,24 @@ class Holding extends Model
             ->where('user_id', auth()->id());
     }
 
+    /**
+     * Joins the market data, adding its columns as market_data_name, market_data_market_value and so on
+     */
     public function scopeWithMarketData($query)
     {
-        return $query->withAggregate('market_data', 'name')
-            ->withAggregate('market_data', 'market_value')
-            ->withAggregate('market_data', 'market_value_base')
-            ->withAggregate('market_data', 'fifty_two_week_low')
-            ->withAggregate('market_data', 'fifty_two_week_high')
-            ->withAggregate('market_data', 'updated_at')
+        // read the columns from the join, rather than looking each one up again in a subquery per row
+        if (is_null($query->getQuery()->columns)) {
+            $query->select('holdings.*');
+        }
+
+        return $query->addSelect([
+            'market_data.name as market_data_name',
+            'market_data.market_value as market_data_market_value',
+            'market_data.market_value_base as market_data_market_value_base',
+            'market_data.fifty_two_week_low as market_data_fifty_two_week_low',
+            'market_data.fifty_two_week_high as market_data_fifty_two_week_high',
+            'market_data.updated_at as market_data_updated_at',
+        ])
             ->join('market_data', 'holdings.symbol', 'market_data.symbol');
     }
 
@@ -133,16 +143,12 @@ class Holding extends Model
 
     public function scopeWithoutWishlists($query)
     {
-        return $query->whereHas('portfolio', function ($query) {
-            $query->where('portfolios.wishlist', 0);
-        });
+        return $query->whereIn('holdings.portfolio_id', Portfolio::idsWithoutWishlists());
     }
 
     public function scopeMyHoldings($query, $userId = null)
     {
-        return $query->whereHas('portfolio', function ($query) use ($userId) {
-            $query->whereRelation('users', 'id', $userId ?? auth()->user()->id);
-        });
+        return $query->whereIn('holdings.portfolio_id', Portfolio::idsForUser($userId ?? auth()->user()->id));
     }
 
     /**
@@ -236,10 +242,7 @@ class Holding extends Model
             ->selectRaw("{$costBasis} AS total_cost_basis")
             ->selectRaw("{$marketValue} - {$costBasis} AS total_market_gain_dollars")
             ->leftJoin('market_data', 'market_data.symbol', '=', 'holdings.symbol')
-            ->leftJoin('currency_rates as cr', function ($join) use ($currency) {
-                $join->whereDate('cr.date', '=', now()->toDateString())
-                    ->where('cr.currency', '=', $currency);
-            })
+            ->leftJoin('currency_rates as cr', CurrencyRate::joinOnDay(now(), $currency))
             ->leftJoinSub($transactions, 'holding_transactions', function ($join) {
                 $join->on('holding_transactions.symbol', '=', 'holdings.symbol')
                     ->on('holding_transactions.portfolio_id', '=', 'holdings.portfolio_id');

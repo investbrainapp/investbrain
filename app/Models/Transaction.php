@@ -114,14 +114,24 @@ class Transaction extends Model
         return $this->belongsTo(Portfolio::class);
     }
 
+    /**
+     * Joins the market data, adding its columns as market_data_name, market_data_currency and so on
+     */
     public function scopeWithMarketData($query): Builder
     {
-        return $query->withAggregate('market_data', 'name')
-            ->withAggregate('market_data', 'market_value')
-            ->withAggregate('market_data', 'currency')
-            ->withAggregate('market_data', 'fifty_two_week_low')
-            ->withAggregate('market_data', 'fifty_two_week_high')
-            ->withAggregate('market_data', 'updated_at')
+        // read the columns from the join, rather than looking each one up again in a subquery per row
+        if (is_null($query->getQuery()->columns)) {
+            $query->select('transactions.*');
+        }
+
+        return $query->addSelect([
+            'market_data.name as market_data_name',
+            'market_data.market_value as market_data_market_value',
+            'market_data.currency as market_data_currency',
+            'market_data.fifty_two_week_low as market_data_fifty_two_week_low',
+            'market_data.fifty_two_week_high as market_data_fifty_two_week_high',
+            'market_data.updated_at as market_data_updated_at',
+        ])
             ->join('market_data', 'transactions.symbol', 'market_data.symbol');
     }
 
@@ -205,11 +215,7 @@ class Transaction extends Model
 
     public function scopeMyTransactions($query): Builder
     {
-        return $query->whereHas('portfolio', function ($query) {
-            $query->whereHas('users', function ($query) {
-                $query->where('id', auth()->id());
-            });
-        });
+        return $query->whereIn('transactions.portfolio_id', Portfolio::idsForUser(auth()->id()));
     }
 
     /**

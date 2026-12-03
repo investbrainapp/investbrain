@@ -18,7 +18,7 @@ class HoldingController extends ApiController
 {
     public function index(Request $request)
     {
-        $query = Holding::myHoldings()->with(['market_data', 'transactions'])
+        $query = Holding::myHoldings()->with(['market_data'])
             ->tap($this->search($request, ['symbol']));
 
         $holdings = QueryBuilder::for($query, $request)

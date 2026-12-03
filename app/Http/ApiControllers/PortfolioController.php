@@ -19,7 +19,7 @@ class PortfolioController extends ApiController
 {
     public function index(Request $request)
     {
-        $query = Portfolio::myPortfolios()->with(['users', 'transactions', 'holdings'])
+        $query = Portfolio::myPortfolios()->with(['users', 'transactions.market_data', 'holdings.market_data'])
             ->tap($this->search($request, ['title', 'notes']));
 
         $portfolios = QueryBuilder::for($query, $request)
