@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Http\ApiControllers\Controller as ApiController;
 use App\Interfaces\MarketData\FallbackInterface;
 use App\Interfaces\MarketData\MarketDataInterface;
+use App\Interfaces\MarketSentiment\MarketSentimentInterface;
 use App\Livewire\Tables\HoldingsTable;
 use App\Livewire\Tables\TransactionsTable;
 use App\Models\User;
@@ -43,6 +44,15 @@ class AppServiceProvider extends ServiceProvider
             MarketDataInterface::class,
             FallbackInterface::class
         );
+
+        $this->app->bind(MarketSentimentInterface::class, function ($app) {
+            $provider = config('investbrain.sentiment_provider');
+            $providerClass = config("investbrain.sentiment_interfaces.{$provider}");
+
+            throw_if(blank($providerClass), \RuntimeException::class, "Provider [{$provider}] is not a valid market sentiment interface.");
+
+            return $app->make($providerClass);
+        });
     }
 
     /**

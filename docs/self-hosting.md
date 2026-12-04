@@ -129,6 +129,13 @@ docker compose up -d
 | `TWELVEDATA_API_SECRET` | Required for the `twelvedata` provider. | none |
 | `CURL_IMPERSONATE` | Which browser outgoing requests imitate, so Yahoo Finance doesn't reject them. Set to `false` to turn it off. See [Yahoo Finance browser impersonation](#yahoo-finance-browser-impersonation). | `chrome152` |
 
+**Market sentiment**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `MARKET_SENTIMENT_PROVIDER` | Optional research provider. See [Market sentiment providers](#market-sentiment-providers). | none |
+| `ADANOS_API_KEY` | Required for the `adanos` sentiment provider. | none |
+
 **Currency**
 
 | Option | Description | Default |
@@ -301,6 +308,23 @@ If you run Investbrain without Docker, it's off unless you set it up. Install cu
 ### Custom providers
 
 You can add support for another data source by writing a provider class. See [Developing market data providers](market-data-providers.md) for the interface, a complete example, testing, and how to contribute it. Pull requests for new providers are welcome.
+
+## Market sentiment providers
+
+To add optional [Adanos](https://adanos.com/) research metrics to holding pages, set both values:
+
+```bash
+MARKET_SENTIMENT_PROVIDER=adanos
+ADANOS_API_KEY=your_api_key
+```
+
+The provider reads Reddit, X, News, and Polymarket stock compare endpoints at `https://api.adanos.com` for the latest seven UTC calendar days. It sends explicit `from` and `to` dates and caches results for 30 minutes. Mentions and Polymarket trades remain separate activity measures. Unavailable metrics are not zero measurements.
+
+Without both settings, no Adanos requests are sent. Holding pages continue without sentiment when the provider is unavailable. Sentiment does not change prices, portfolio calculations, or transaction behavior.
+
+Matching uses only the holding symbol. It cannot independently verify the issuer or trading venue. Unavailable data does not establish whether an instrument is supported.
+
+Other sentiment providers can implement `App\Interfaces\MarketSentiment\MarketSentimentInterface` and register their class under `sentiment_interfaces` in `config/investbrain.php`. Select one with `MARKET_SENTIMENT_PROVIDER`. This registry is separate from the market data provider registry.
 
 ## Monitoring market data providers
 

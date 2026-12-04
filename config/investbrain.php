@@ -7,6 +7,7 @@ use App\Interfaces\MarketData\FakeMarketData;
 use App\Interfaces\MarketData\FinnhubMarketData;
 use App\Interfaces\MarketData\TwelveDataMarketData;
 use App\Interfaces\MarketData\YahooMarketData;
+use App\Interfaces\MarketSentiment\AdanosMarketSentiment;
 
 return [
 
@@ -23,6 +24,12 @@ return [
         'finnhub' => FinnhubMarketData::class,
         'twelvedata' => TwelveDataMarketData::class,
         'fake' => FakeMarketData::class,
+    ],
+
+    'sentiment_provider' => env('MARKET_SENTIMENT_PROVIDER'),
+
+    'sentiment_interfaces' => [
+        'adanos' => AdanosMarketSentiment::class,
     ],
 
     'self_hosted' => env('SELF_HOSTED', true),

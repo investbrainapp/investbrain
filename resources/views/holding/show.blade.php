@@ -122,6 +122,21 @@
                 
             </x-ui.card>
 
+            @if($marketSentiment->isNotEmpty())
+            <x-ui.card title="{{ __('Market sentiment') }}" class="md:col-span-3">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    @foreach($marketSentiment as $source => $sentiment)
+                    <div>
+                        <div class="font-bold">{{ str($source)->title() }}</div>
+                        <div>{{ __('Buzz') }}: {{ is_null($sentiment['buzz_score']) ? '-' : Number::format($sentiment['buzz_score'], precision: 1).'/100' }}</div>
+                        <div>{{ __('Bullish') }}: {{ is_null($sentiment['bullish_pct']) ? '-' : Number::percentage($sentiment['bullish_pct'], 0) }}</div>
+                        <div>{{ __(ucfirst($sentiment['activity_label'])) }}: {{ is_null($sentiment['activity']) ? '-' : Number::format($sentiment['activity']) }}</div>
+                    </div>
+                    @endforeach
+                </div>
+            </x-ui.card>
+            @endif
+
             <x-ui.card title="{{ __('Recent activity') }}" class="md:col-span-3">
 
                 @livewire('transactions-list', [

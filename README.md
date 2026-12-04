@@ -41,6 +41,8 @@ Everything else is in the [docs](docs/_index.md):
 - [Troubleshooting](docs/troubleshooting.md) - fixes for common problems
 - [Contributing](docs/contributing.md) - "under the hood", development setup, running tests, and making pull requests
 
+Optional [market sentiment providers](docs/self-hosting.md#market-sentiment-providers) add research metrics to holding pages without changing prices or portfolio calculations.
+
 ## Contributing
 
 We appreciate all contributions to Investbrain. The [contributing guide](docs/contributing.md) explains how to set up a development environment and what we look for in a pull request.
