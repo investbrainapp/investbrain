@@ -1,10 +1,3 @@
----
-title: "Single Sign-On (OIDC)"
-description: "Let users sign in with your own identity provider, such as Authelia, Authentik, or Keycloak, through OpenID Connect."
-group: "Running your own instance"
-order: 33
-updated_at: "2026-11-07"
----
 # Single Sign-On (OIDC)
 
 If you run your own identity provider, users can sign in to Investbrain with it through OpenID Connect (OIDC). A **Login with ...** button appears on the login page, and users can link it to an existing account from **Connections** (see [Social logins](account-settings.md#social-logins)).

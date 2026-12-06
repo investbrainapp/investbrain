@@ -1,10 +1,3 @@
----
-title: "Contributing"
-description: "How the project is built, setting up a development environment, coding conventions, and making pull requests."
-group: "Contributing"
-order: 40
-updated_at: "2026-11-23"
----
 # Contributing
 
 Thanks for helping improve Investbrain! This guide covers how the project is put together, how to set up a development environment, the conventions the codebase follows, and how to get a pull request merged.

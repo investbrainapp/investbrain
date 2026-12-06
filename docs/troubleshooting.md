@@ -1,10 +1,3 @@
----
-title: "Troubleshooting"
-description: "Fixes for the most common problems."
-group: "Running your own instance"
-order: 31
-updated_at: "2026-12-03"
----
 # Troubleshooting
 
 Start with the logs. Most problems leave a clear message in one of them.

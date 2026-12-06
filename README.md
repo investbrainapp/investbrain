@@ -27,7 +27,7 @@ Then open `http://localhost:8000/register`. Read the full [self-hosting guide](d
 
 ## Documentation
 
-Everything else is in the [docs](docs/_index.md):
+Everything else is in the [docs](docs/README.md):
 
 - [Getting started](docs/getting-started.md) - portfolios, sharing, transactions, holdings, dividends, splits, search, and AI chat
 - [Account settings](docs/account-settings.md) - locale and display currency, two-factor authentication, social logins, and authorized apps

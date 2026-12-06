@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/investbrainapp/investbrain/blob/main/docs/troubleshooting.md
     about: Fixes for common self-hosting problems, such as containers not starting or prices not updating.
   - name: Documentation
-    url: https://github.com/investbrainapp/investbrain/blob/main/docs/_index.md
+    url: https://github.com/investbrainapp/investbrain/tree/main/docs
     about: Guides for using, self-hosting, and contributing to Investbrain.

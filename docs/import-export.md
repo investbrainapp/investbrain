@@ -1,10 +1,3 @@
----
-title: "Import and Export"
-description: "Back up your data, move between Investbrain instances, and bulk-load transactions from a spreadsheet."
-group: "Using Investbrain"
-order: 12
-updated_at: "2026-11-04"
----
 # Import and Export
 
 Investbrain can export everything in your account to a single Excel workbook and import that workbook back. Use it to:
