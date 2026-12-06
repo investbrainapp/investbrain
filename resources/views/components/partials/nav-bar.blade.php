@@ -142,7 +142,7 @@ new class extends Component
                 title="{{ __('Documentation') }}"
                 icon="o-book-open"
                 class="btn-circle btn-ghost btn-sm"
-                link="https://investbra.in/docs"
+                link="https://github.com/investbrainapp/investbrain/tree/main/docs"
                 external
             >
             </x-ui.button>
