@@ -1,6 +1,6 @@
 ---
 title: "Import and Export"
-description: "Back up your data, move between Investbrain Cloud and a self-hosted instance, and bulk-load transactions from a spreadsheet."
+description: "Back up your data, move between Investbrain instances, and bulk-load transactions from a spreadsheet."
 group: "Using Investbrain"
 order: 12
 updated_at: "2026-11-04"
@@ -10,11 +10,11 @@ updated_at: "2026-11-04"
 Investbrain can export everything in your account to a single Excel workbook and import that workbook back. Use it to:
 
 - Keep regular backups of your portfolios and transactions
-- Move your data between Investbrain Cloud and a self-hosted instance (in either direction), or from one self-hosted instance to another
+- Move your data from one Investbrain instance to another
 - Bulk-load years of transaction history from a spreadsheet instead of typing it in
 - Make bulk edits to existing transactions
 
-Open **Import / Export Data** from the user menu to get started. On Investbrain Cloud, you need to verify your email address before this page is available.
+Open **Import / Export Data** from the user menu to get started.
 
 ![The Import / Export page](images/import-export-page.png) 
 
@@ -43,7 +43,7 @@ Investbrain imports `.xlsx` workbooks of up to 2 MB. The easiest starting point 
 1. Click **Select a file** and choose your workbook.
 2. Click **Import**.
 
-The import runs in the background, so you can click **Dismiss** and keep using Investbrain. You'll also get an email notification once it completes. On a self-hosted instance, that email is only sent once you've [set up email](self-hosting.md#email).
+The import runs in the background, so you can click **Dismiss** and keep using Investbrain. You'll also get an email notification once it completes. That email is only sent once you've [set up email](self-hosting.md#email).
 
 ![The import progress dialog](images/import-export-progress.png)
 

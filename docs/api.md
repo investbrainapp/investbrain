@@ -12,7 +12,7 @@ Investbrain has a [JSON REST API](/docs/api) for reading and managing your portf
 
 The API authenticates with personal access tokens.
 
-1. Sign in to Investbrain and open **API Tokens** from the user menu (or go to `/user/api-tokens`). On Investbrain Cloud, you need to verify your email address before this page is available.
+1. Sign in to Investbrain and open **API Tokens** from the user menu (or go to `/user/api-tokens`).
 2. Under **Create API Token**, enter a **Token Name** that reminds you what it's for, such as "Home spreadsheet" or "Brokerage sync script".
 3. Click **Create**.
 4. Copy the token from the dialog. **It's only shown once.** If you lose it, delete it and create a new one.
@@ -31,12 +31,7 @@ API tokens work only with the REST API. They can't be used with the [MCP server]
 
 **Base URL**
 
-| Where you use Investbrain | Base URL |
-| --- | --- |
-| Investbrain Cloud | `https://investbra.in/api` |
-| Self-hosted | `https://<your-investbrain-host>/api` (for a default local install, `http://localhost:8000/api`) |
-
-The examples on this page use Investbrain Cloud. If you self-host, replace `https://investbra.in` with your own address.
+The API lives at `https://<your-investbrain-host>/api` (for a default local install, `http://localhost:8000/api`). The examples on this page use `https://<your-investbrain-host>`; replace it with your own address.
 
 **Headers**
 
@@ -54,7 +49,7 @@ Send request bodies as JSON with `Content-Type: application/json`.
 _Request:_
 
 ```bash
-curl https://investbra.in/api/me \
+curl https://<your-investbrain-host>/api/me \
   -H "Authorization: Bearer $INVESTBRAIN_TOKEN" \
   -H "Accept: application/json"
 ```
@@ -100,10 +95,10 @@ List responses look like this (`links` and `meta` are shortened here):
 {
   "data": [ { "...": "..." } ],
   "links": {
-    "first": "https://investbra.in/api/transaction?page=1",
-    "last": "https://investbra.in/api/transaction?page=4",
+    "first": "https://<your-investbrain-host>/api/transaction?page=1",
+    "last": "https://<your-investbrain-host>/api/transaction?page=4",
     "prev": null,
-    "next": "https://investbra.in/api/transaction?page=2"
+    "next": "https://<your-investbrain-host>/api/transaction?page=2"
   },
   "meta": {
     "current_page": 1,
@@ -127,7 +122,7 @@ The API can export the same backup workbook as the [Import / Export](import-expo
 _Request:_
 
 ```bash
-curl -X POST https://investbra.in/api/export \
+curl -X POST https://<your-investbrain-host>/api/export \
   -H "Authorization: Bearer $INVESTBRAIN_TOKEN" \
   -H "Accept: application/json"
 ```
@@ -148,7 +143,7 @@ _Response:_
 Once `status` is `success`, save the workbook:
 
 ```bash
-curl https://investbra.in/api/export/9d2f6c1e-.../download \
+curl https://<your-investbrain-host>/api/export/9d2f6c1e-.../download \
   -H "Authorization: Bearer $INVESTBRAIN_TOKEN" \
   -o investbrain_backup.xlsx
 ```

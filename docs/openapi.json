@@ -4,7 +4,6 @@
     "version": "2.0.0",
     "title": "Investbrain API v2",
     "description": "Investbrain is a smart open-source investment tracker that consolidates and monitors market performance across your different brokerages.",
-    "termsOfService": "https://investbra.in/terms",
     "contact": {
       "url": "https://github.com/investbrainapp/investbrain",
       "name": "GitHub"
@@ -1321,7 +1320,7 @@
             "format": "url",
             "nullable": true,
             "description": "Where to download the workbook once `status` is `success`; otherwise `null`.",
-            "example": "https://investbra.in/api/export/9d2f.../download",
+            "example": "https://{base_url}/api/export/9d2f.../download",
             "readOnly": true
           },
           "created_at": {
@@ -1636,10 +1635,6 @@
     }
   ],
   "servers": [
-    {
-      "url": "https://investbra.in/api",
-      "description": "Investbrain Cloud API"
-    },
     {
       "url": "https://{base_url}/api",
       "description": "Self-hosted Investbrain API",

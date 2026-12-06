@@ -18,7 +18,7 @@ Investbrain is built around four key things:
 | **Portfolio** | A container for investments, usually one per brokerage account (for example "Fidelity IRA" or "Robinhood Brokerage"). |
 | **Transaction** | A single buy or sell of a security on a given date. Transactions are the source of truth used to build your holdings and performance data. |
 | **Holding** | A position in one security within one portfolio. Holdings are generated and managed automatically based on your transactions. |
-| **Market data** | Prices, fundamentals, dividends, and splits for each security, updated automatically from a market data provider. Investbrain Cloud handles this for you. If you self-host, you [choose the provider](self-hosting.md#market-data-providers). |
+| **Market data** | Prices, fundamentals, dividends, and splits for each security, updated automatically from a market data provider. You [choose the provider](self-hosting.md#market-data-providers). |
 
 ## The dashboard
 
@@ -87,7 +87,7 @@ You can share a portfolio with anyone by email, which is handy for a spouse, fri
 
 ![The Share Portfolio dialog and the People with access list](images/user-guide-portfolio-sharing.png)
 
-The people you share a portfolio with will receive an email invitation. If they don't have an Investbrain account yet, one is created for them and the invitation link lets them set a password. On a self-hosted instance, invitations only arrive once you've [set up email](self-hosting.md#email).
+The people you share a portfolio with will receive an email invitation. If they don't have an Investbrain account yet, one is created for them and the invitation link lets them set a password. Invitations only arrive once you've [set up email](self-hosting.md#email).
 
 ### Access levels
 
@@ -233,7 +233,7 @@ The dashboard and every portfolio page include a performance chart built from a 
 
 - Choose the time range from the drop-down: 1 month, 3 months, year to date, 1 year, 3 years, or all time.
 - The chart shows **Market Gain** by default. Click **Market Value** or **Cost Basis** in the legend to show those lines too.
-- Snapshots are captured once every weekday. On a self-hosted instance the time is set by `DAILY_CHANGE_TIME` (11 PM by default, see [Configuration](self-hosting.md#options)).
+- Snapshots are captured once every weekday. The time is set by `DAILY_CHANGE_TIME` (11 PM by default, see [Configuration](self-hosting.md#options)).
 - When you add or change a transaction dated in the past, the portfolio's history is re-built from the market data provider.
 
 ## Search
@@ -249,7 +249,7 @@ Press `Cmd+K` (Mac) or `Ctrl+K` (Windows and Linux) anywhere in the app, or clic
 
 ## AI chat
 
-When AI chat is available, every portfolio and holding page shows an **AI Chat** window. On a self-hosted instance it's off until you [enable it and choose an AI provider](self-hosting.md#ai-chat). The assistant is given the details of that portfolio or holding (quantities, cost basis, market value, gains, and dividends) so you can ask questions like:
+When AI chat is available, every portfolio and holding page shows an **AI Chat** window. It's off until you [enable it and choose an AI provider](self-hosting.md#ai-chat). The assistant is given the details of that portfolio or holding (quantities, cost basis, market value, gains, and dividends) so you can ask questions like:
 
 - "Which holding is most successful in this portfolio?"
 - "Is my portfolio diverse enough?"

@@ -6,23 +6,23 @@ updated_at: "2026-11-07"
 ---
 # Investbrain
 
-## Two ways to use Investbrain
+## Self-hosted
 
-Self-host Investbrain on your own server using the [supported compose file](self-hosting.md) and manage your own install, choose your market data providers, AI chat provider, social logins, and other [options](self-hosting.md#options).  Or use Investbrain Cloud by signing up at [investbra.in/register](https://investbra.in/register) and everything is handled for you.
+Investbrain runs on your own server using the [supported compose file](self-hosting.md). You manage your own install and choose your market data providers, AI chat provider, social logins, and other [options](self-hosting.md#options).
 
-Both self-hosted and cloud run the same open-source app. You can switch between self-hosted and cloud at any time by [exporting your data](import-export.md).
+You can move your data to a new instance at any time by [exporting it](import-export.md).
 
 ## Using Investbrain
 
 - [Getting started](getting-started.md) - the dashboard, portfolios, sharing, transactions, holdings, dividends, splits, search, and AI chat
 - [Account settings](account-settings.md) - profile, locale and display currency, password, two-factor authentication, social logins, authorized apps, and deleting your account
-- [Import and export](import-export.md) - backing up your data, moving between Investbrain Cloud and a self-hosted instance, and bulk-loading transactions from a spreadsheet
+- [Import and export](import-export.md) - backing up your data, moving between instances, and bulk-loading transactions from a spreadsheet
 - [MCP server](mcp.md) - connecting AI assistants such as Claude, ChatGPT, Cursor, or VS Code to your Investbrain account
 
 ## Running your own instance
 
 - [Self-hosting](self-hosting.md) - installing with the supported Docker Compose file, configuration, reverse proxies, updates, backups, and command line utilities
-- [Troubleshooting](troubleshooting.md) - fixes for the most common problems on self-hosted instances
+- [Troubleshooting](troubleshooting.md) - fixes for the most common problems
 - [Custom currencies](custom-currencies.md) - adding extra Frankfurter-supported currencies that are not in the seeded list
 - [Single sign-on (OIDC)](single-sign-on.md) - letting users sign in with your own identity provider, with settings for Authelia, Authentik, and Keycloak
 

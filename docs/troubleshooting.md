@@ -1,13 +1,13 @@
 ---
 title: "Troubleshooting"
-description: "Fixes for the most common problems on self-hosted instances."
+description: "Fixes for the most common problems."
 group: "Running your own instance"
 order: 31
 updated_at: "2026-12-03"
 ---
 # Troubleshooting
 
-On a self-hosted instance, start with the logs. Most problems leave a clear message in one of them.
+Start with the logs. Most problems leave a clear message in one of them.
 
 ```bash
 # Container startup, scheduler, and queue worker output
@@ -211,7 +211,7 @@ Values that fit in 7 significant digits, such as $29.99 or 12.5 shares, are rest
 
 ### Password reset, invitation, or verification emails never arrive
 
-On a self-hosted instance, `MAIL_MAILER` is `log` by default, so emails are written to the log instead of being sent. In a pinch you can find the link at the end of the log right after triggering the email:
+`MAIL_MAILER` is `log` by default, so emails are written to the log instead of being sent. In a pinch you can find the link at the end of the log right after triggering the email:
 
 ```bash
 docker exec -it investbrain-app tail -n 150 storage/logs/laravel.log
@@ -234,7 +234,7 @@ The user can then sign in with just their password and set up 2FA again.
 
 ### Forgot your password and email doesn't work
 
-On a self-hosted instance, reset the password from the command line:
+Reset the password from the command line:
 
 ```bash
 docker exec -it investbrain-app php artisan tinker --execute \
@@ -274,15 +274,15 @@ When an import fails, nothing is saved. The import page lists every problem with
 
 ### The import finished but totals and charts are empty
 
-After an import, Investbrain refreshes dividends, recalculates holdings, and rebuilds each portfolio's history in the background. On a large import this can take a while. On a self-hosted instance, watch progress with `docker compose logs -f app`. If nothing happens, make sure the queue workers are running (they appear in the log as `queue-worker` processes).
+After an import, Investbrain refreshes dividends, recalculates holdings, and rebuilds each portfolio's history in the background. On a large import this can take a while. Watch progress with `docker compose logs -f app`. If nothing happens, make sure the queue workers are running (they appear in the log as `queue-worker` processes).
 
 ### My export is stuck on "Preparing your export"
 
-Exports are built in the background. A large account can take a few minutes, and you can leave the page in the meantime. On a self-hosted instance, an export that never finishes usually means the queue workers aren't running; check `docker compose logs -f app` for `queue-worker` processes and errors.
+Exports are built in the background. A large account can take a few minutes, and you can leave the page in the meantime. An export that never finishes usually means the queue workers aren't running; check `docker compose logs -f app` for `queue-worker` processes and errors.
 
 ### My export failed, or the download link stopped working
 
-- **"Something went wrong while preparing your export."** Click **Try again**. On a self-hosted instance, the reason is in `storage/logs/laravel.log`.
+- **"Something went wrong while preparing your export."** Click **Try again**. The reason is in `storage/logs/laravel.log`.
 - **The download link returns "Not Found".** Exports can be downloaded for 24 hours, and generating a new export replaces the previous one. Generate a new export and download that.
 
 ## API
