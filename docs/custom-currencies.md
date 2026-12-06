@@ -1,10 +1,3 @@
----
-title: "Custom Currencies"
-description: "Add extra ISO 4217 currencies supported by Frankfurter when they are not in the seeded list."
-group: "Running your own instance"
-order: 32
-updated_at: "2026-11-04"
----
 # Custom Currencies
 
 Investbrain ships with a seeded list of common currencies and pulls FX rates from [Frankfurter](https://frankfurter.dev/). You can add any other ISO 4217 currency that Frankfurter supports by inserting a row into the `currencies` table. There is no UI for this yet.

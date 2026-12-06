@@ -1,9 +1,3 @@
----
-title: "REST API"
-description: "Create an API token and call the Investbrain API."
-order: 20
-updated_at: "2026-11-25"
----
 # REST API
 
 Investbrain has a JSON REST API for reading and managing your portfolios, transactions, and holdings, looking up market data, and exporting a backup of your account. Use it to build scripts, sync data from a brokerage, feed a spreadsheet, or integrate with other tools.

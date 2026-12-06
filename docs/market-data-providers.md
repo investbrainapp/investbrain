@@ -1,10 +1,3 @@
----
-title: "Developing Market Data Providers"
-description: "Write, test, and contribute a new market data provider."
-group: "Contributing"
-order: 41
-updated_at: "2026-11-02"
----
 # Developing Market Data Providers
 
 Investbrain gets prices, fundamentals, dividends, splits, and price history through a small, pluggable interface. Adding support for a new data source means writing one PHP class. This guide explains how the provider system works, what your class has to return, and how to test it and contribute it back.
