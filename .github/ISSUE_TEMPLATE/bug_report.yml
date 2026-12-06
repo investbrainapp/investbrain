@@ -24,7 +24,6 @@ body:
     attributes:
       label: How are you running Investbrain?
       options:
-        - Investbrain Cloud (investbra.in)
         - Self-hosted with Docker Compose
         - Self-hosted another way
         - Local development
@@ -35,7 +34,7 @@ body:
     id: version
     attributes:
       label: Investbrain version
-      description: Self-hosted only. It's printed at the top of the app container's log on startup (`docker compose logs app`).
+      description: It's printed at the top of the app container's log on startup (`docker compose logs app`).
       placeholder: e.g. 1.4.2
 
   - type: dropdown
@@ -88,7 +87,7 @@ body:
     attributes:
       label: Environment
       description: |
-        Self-hosted only. Anything about your setup that might matter, such as the settings below, your host OS, and whether you use a reverse proxy.
+        Anything about your setup that might matter, such as the settings below, your host OS, and whether you use a reverse proxy.
         **Leave out API keys, passwords, and other secrets.**
       placeholder: |
         MARKET_DATA_PROVIDER: yahoo
@@ -103,7 +102,7 @@ body:
     attributes:
       label: Relevant logs
       description: |
-        Self-hosted only. Paste the relevant lines from `docker compose logs app` and `storage/logs/laravel.log`.
+        Paste the relevant lines from `docker compose logs app` and `storage/logs/laravel.log`.
         **Remove any API keys, passwords, or other secrets first.**
       render: shell
 

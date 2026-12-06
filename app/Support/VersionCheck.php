@@ -28,12 +28,11 @@ class VersionCheck
     }
 
     /**
-     * Version status is only for admins of self-hosted instances that know their version.
+     * Version status is only for admins of instances that know their version.
      */
     public function visibleTo(?User $user): bool
     {
-        return config('investbrain.self_hosted')
-            && $user !== null
+        return $user !== null
             && $user->can('admin')
             && $this->current() !== null;
     }

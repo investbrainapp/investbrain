@@ -81,19 +81,6 @@ class VersionCheckTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_hosted_instances_do_not_show_the_update_notification_even_to_admins(): void
-    {
-        config(['investbrain.version' => 'v1.4.2', 'investbrain.self_hosted' => false]);
-        Http::fake();
-
-        $this->actingAs(User::factory()->admin()->create())
-            ->get(route('dashboard'))
-            ->assertSeeInOrder(['Notifications', 'No new notifications'])
-            ->assertDontSee('Update available');
-
-        Http::assertNothingSent();
-    }
-
     public function test_latest_release_is_looked_up_once_and_cached(): void
     {
         config(['investbrain.version' => 'v1.4.3']);

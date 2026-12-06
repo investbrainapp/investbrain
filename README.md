@@ -16,17 +16,14 @@ Investbrain is a smart open-source investment tracker that helps you manage, tra
 
 ## Getting started
 
-There are two ways to use Investbrain:
+Investbrain is self-hosted. Run it on your own server, NAS, or computer with Docker:
 
-- **Investbrain Cloud** - sign up at [investbra.in](https://investbra.in/register). There's nothing to install.
-- **Self-hosted** - run it on your own server, NAS, or computer with Docker:
+```bash
+curl -O https://raw.githubusercontent.com/investbrainapp/investbrain/main/docker-compose.yml
+docker compose up -d
+```
 
-  ```bash
-  curl -O https://raw.githubusercontent.com/investbrainapp/investbrain/main/docker-compose.yml
-  docker compose up -d
-  ```
-
-  Then open `http://localhost:8000/register`. Read the full [self-hosting guide](docs/self-hosting.md) for more.
+Then open `http://localhost:8000/register`. Read the full [self-hosting guide](docs/self-hosting.md) for more.
 
 ## Documentation
 

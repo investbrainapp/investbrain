@@ -28,12 +28,6 @@ class FixAdmin extends Command
      */
     public function handle(): int
     {
-        if (! config('investbrain.self_hosted')) {
-            $this->error('This command is only available on self-hosted instances.');
-
-            return self::FAILURE;
-        }
-
         $existingAdmin = User::where('admin', true)->oldest()->first();
 
         if ($existingAdmin !== null) {

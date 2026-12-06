@@ -10,33 +10,20 @@ use App\Http\Controllers\ExportDownloadController;
 use App\Http\Controllers\HoldingController;
 use App\Http\Controllers\InvitedOnboardingController;
 use App\Http\Controllers\PortfolioController;
-use App\Http\Controllers\PrivacyPolicyController;
-use App\Http\Controllers\TermsOfServiceController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserProfileController;
 use App\Support\Spotlight;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\View;
 
-Route::get('/', function () {
-    if (! config('investbrain.self_hosted', true) && View::exists('landing-page::index')) {
-
-        return view('landing-page::index');
-    }
-
-    return redirect(route('dashboard'));
-});
+Route::redirect('/', '/dashboard');
 
 Route::middleware(['auth', 'web'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'show'])->name('dashboard');
 
     Route::view('/import-export', 'import-export.show')
-        ->name('import-export')
-        ->when(! config('investbrain.self_hosted'), function ($route) {
-            return $route->middleware('verified');
-        });
+        ->name('import-export');
 
     Route::get('/import-export/exports/{backupExport}', ExportDownloadController::class)
         ->name('import-export.download');
@@ -59,23 +46,14 @@ Route::middleware(['auth', 'web'])->group(function () {
     Route::get('/user/profile', [UserProfileController::class, 'show'])->name('profile.show');
 
     Route::get('/user/connections', [ConnectionController::class, 'index'])
-        ->name('connections.index')
-        ->when(! config('investbrain.self_hosted'), function ($route) {
-            return $route->middleware('verified');
-        });
+        ->name('connections.index');
 
     Route::get('/user/api-tokens', [ApiTokenController::class, 'index'])
-        ->name('api-tokens.index')
-        ->when(! config('investbrain.self_hosted'), function ($route) {
-            return $route->middleware('verified');
-        });
+        ->name('api-tokens.index');
 });
 
 // Invited onboarding
 Route::get('invite/{portfolio}/{user}', InvitedOnboardingController::class)->name('invited_onboarding')->scopeBindings();
-
-Route::get('/terms', [TermsOfServiceController::class, 'show'])->name('terms.show');
-Route::get('/privacy', [PrivacyPolicyController::class, 'show'])->name('policy.show');
 
 // social login routes
 Route::get('auth/verify/{connected_account}', [ConnectedAccountController::class, 'verify'])->middleware('signed')->name('oauth.verify_connected_account');

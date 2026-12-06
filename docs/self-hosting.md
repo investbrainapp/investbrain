@@ -9,8 +9,6 @@ updated_at: "2026-11-07"
 
 The only supported way to self-host Investbrain is with the official Docker image and the [`docker-compose.yml`](https://github.com/investbrainapp/investbrain/blob/main/docker-compose.yml) file in this repository. It bundles everything you need: the web app, a background queue, a task scheduler, PostgreSQL, and Valkey (an open source, Redis-compatible store).
 
-If you'd rather not run a server, [Investbrain Cloud](https://investbra.in) runs the same app with nothing to install or manage. 
-
 ## Installation
 
 **1. Download the compose file**
@@ -477,7 +475,7 @@ Add `--help` to any command to see its options.
 | `capture:daily-change` | Capture today's snapshot for every portfolio now. |
 | `sync:daily-change <portfolio_id>` | Rebuild a portfolio's entire daily history from market data. Useful for filling gaps in charts. Resource intensive. `--force` skips the confirmation. |
 | `sync:holdings` | Recalculate every holding from its transactions and dividends. `--user=<id>` limits it to one user. |
-| `fix:admin` | Make the oldest account the admin when no admin is left, for example after the admin account was deleted. Does nothing if an admin already exists. Only runs when `SELF_HOSTED` is `true` (the default). |
+| `fix:admin` | Make the oldest account the admin when no admin is left, for example after the admin account was deleted. Does nothing if an admin already exists. |
 | `fix:cost-basis-for-sales` | Recalculate the cost basis of sell transactions. `--portfolio=<id>` or `--user=<id>` limits the scope. |
 
 Find a portfolio's ID in the address bar of its page (`/portfolio/<id>`).
