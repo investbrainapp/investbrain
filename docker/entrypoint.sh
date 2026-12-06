@@ -54,11 +54,16 @@ fi
 # Ensure Passport signing keys exist / generate if required
 if [ -z "$PASSPORT_PRIVATE_KEY" ] && [ ! -s "storage/oauth-private.key" ]; then
     echo $(php artisan passport:keys --no-interaction)
-    chown www-data:www-data storage/oauth-*.key
 
     echo -e "\n > Generated Passport keys and saved in storage/ "
 else
     echo -e "\n > Passport keys are OK... "
+fi
+
+# Passport refuses a private key others can read, and the chmod above loosens the keys on every start
+if [ -f "storage/oauth-private.key" ]; then
+    chown www-data:www-data storage/oauth-*.key
+    chmod 600 storage/oauth-*.key
 fi
 
 # Enable browser impersonation (curl-impersonate, on by default) by putting the bundled libcurl
