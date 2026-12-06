@@ -1,10 +1,3 @@
----
-title: "MCP Server"
-description: "Connect AI assistants such as Claude, ChatGPT, Cursor, or VS Code to your Investbrain account."
-group: "Using Investbrain"
-order: 22
-updated_at: "2026-11-02"
----
 # MCP Server
 
 Investbrain includes a built-in [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server. 

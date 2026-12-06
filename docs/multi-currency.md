@@ -1,10 +1,3 @@
----
-title: "How Multi-Currency Works"
-description: "How Investbrain converts transactions, prices, and dividends between currencies, and which exchange rate it uses for each number."
-group: "Contributing"
-order: 42
-updated_at: "2026-11-05"
----
 # How Multi-Currency Works
 
 You can hold securities that trade in different currencies, record transactions in any supported currency, and see your totals in the currency of your choice. This page explains how the numbers get from one currency to another.

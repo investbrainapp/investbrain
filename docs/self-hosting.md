@@ -1,10 +1,3 @@
----
-title: "Self-Hosting"
-description: "Install with the supported Docker Compose file, then configure, update, and maintain your instance."
-group: "Running your own instance"
-order: 30
-updated_at: "2026-11-07"
----
 # Self-Hosting
 
 The only supported way to self-host Investbrain is with the official Docker image and the [`docker-compose.yml`](https://github.com/investbrainapp/investbrain/blob/main/docker-compose.yml) file in this repository. It bundles everything you need: the web app, a background queue, a task scheduler, PostgreSQL, and Valkey (an open source, Redis-compatible store).
