@@ -44,12 +44,13 @@
 
             </div>
 
-            @if (\Laravel\Fortify\Features::enabled('registration'))
-
+            @if (\Laravel\Fortify\Features::enabled('registration') || filled(config('services.enabled_login_providers')))
                 <x-ui.section-border />
+            @endif
 
-                <x-social.connected-accounts-login />
-                
+            <x-social.connected-accounts-login />
+
+            @if (\Laravel\Fortify\Features::enabled('registration'))
                 <x-ui.button 
                     link="{{ route('register') }}" 
                     class="btn-sm btn-block btn-outline btn-secondary my-1" 

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Features;
 use RuntimeException;
 
 class OidcProviderTest extends TestCase
@@ -39,6 +40,20 @@ class OidcProviderTest extends TestCase
         $response->assertOk();
         $response->assertSee('Login with Authelia');
         $response->assertSee(route('oauth.redirect', ['provider' => 'oidc']));
+    }
+
+    public function test_the_login_page_shows_the_provider_button_when_registration_is_disabled(): void
+    {
+        config([
+            'services.oidc.name' => 'Authelia',
+            'fortify.features' => array_values(array_diff(config('fortify.features'), [Features::registration()])),
+        ]);
+
+        $response = $this->withoutVite()->get(route('login'));
+
+        $response->assertOk();
+        $response->assertSee('Login with Authelia');
+        $response->assertDontSee(route('register'));
     }
 
     public function test_login_redirects_to_the_issuers_authorization_endpoint_with_pkce(): void
