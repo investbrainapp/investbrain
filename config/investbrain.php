@@ -25,8 +25,6 @@ return [
         'fake' => FakeMarketData::class,
     ],
 
-    'self_hosted' => env('SELF_HOSTED', true),
-
     'version' => env('VERSION'), // set by the Docker image at build time
 
     'daily_change_time_of_day' => env('DAILY_CHANGE_TIME', '23:00'),

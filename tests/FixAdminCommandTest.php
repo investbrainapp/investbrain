@@ -37,17 +37,6 @@ class FixAdminCommandTest extends TestCase
         $this->assertSame(1, User::where('admin', true)->count());
     }
 
-    public function test_command_refuses_to_run_when_not_self_hosted(): void
-    {
-        config(['investbrain.self_hosted' => false]);
-
-        $user = User::factory()->create();
-
-        $this->artisan('fix:admin')->assertFailed();
-
-        $this->assertNotTrue($user->refresh()->admin);
-    }
-
     public function test_command_fails_when_there_are_no_users(): void
     {
         $this->artisan('fix:admin')->assertFailed();
