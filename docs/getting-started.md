@@ -248,6 +248,14 @@ When AI chat is available, every portfolio and holding page shows an **AI Chat**
 - "Is my portfolio diverse enough?"
 - "What are the key risks for this holding?"
 
+The assistant can also use the same tools as the [MCP server](mcp.md), so it can look up your other portfolios, holdings, transactions, and market data, and make changes when you ask it to:
+
+- "How does this compare with my other portfolios?"
+- "Record a purchase of 10 shares of AAPL at $190 yesterday."
+- "Rename this portfolio to Retirement."
+
+The assistant only sees and changes what your account can. It's told to check with you before deleting anything, but there's no separate confirmation step: anything it changes is saved straight away. Reload the page to see the changes.
+
 Suggested prompts are shown to get you started. Your conversation for each portfolio or holding is saved for you, and other people with access to the same portfolio can't see it.
 
 ![The AI chat window on a portfolio page](images/user-guide-ai-chat.png) 
