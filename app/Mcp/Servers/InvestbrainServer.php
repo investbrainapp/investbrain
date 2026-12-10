@@ -23,13 +23,19 @@ use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server\Tool;
 
 #[Name('Investbrain Server')]
 #[Version('0.0.1')]
 #[Instructions('Manage Investbrain portfolios, transactions, and holdings, and look up market data. All tools operate on behalf of the authenticated user and only expose data they have access to.')]
 class InvestbrainServer extends Server
 {
-    protected array $tools = [
+    /**
+     * The tools this server offers, which the in-app AI chat also uses.
+     *
+     * @var array<int, class-string<Tool>>
+     */
+    public const array TOOLS = [
         GetAuthenticatedUserTool::class,
 
         ListPortfoliosTool::class,
@@ -50,6 +56,8 @@ class InvestbrainServer extends Server
 
         ShowMarketDataTool::class,
     ];
+
+    protected array $tools = self::TOOLS;
 
     protected array $resources = [
         //
