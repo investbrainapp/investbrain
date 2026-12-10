@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Ai\Agents;
 
+use App\Ai\Tools\McpTool;
+use App\Mcp\Servers\InvestbrainServer;
 use App\Models\Portfolio;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
@@ -35,6 +37,8 @@ The investor has the following holdings in this portfolio:
 
 Based on the current market data, quantity owned, and average cost basis, you can determine the performance of any holding.
 
+You can call tools to look up and change the investor\'s portfolios, transactions, and holdings, and to look up market data for any symbol. This portfolio\'s ID is '.$this->portfolio->id.'. Only create, update, or delete something when the investor clearly asks you to, and ask them to confirm before you delete anything.
+
 Below is the question from the investor. Considering these facts, provide a concise response to the following question (give a direct response). Limit your response to no more than 75 words and consider using a common decision framework. Use github style markdown for any formatting:';
     }
 
@@ -45,6 +49,6 @@ Below is the question from the investor. Considering these facts, provide a conc
      */
     public function tools(): iterable
     {
-        return [];
+        return McpTool::wrap(InvestbrainServer::TOOLS);
     }
 }
