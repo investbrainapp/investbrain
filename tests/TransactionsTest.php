@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Models\Holding;
+use App\Models\MarketData;
 use App\Models\Portfolio;
 use App\Models\Transaction;
 use App\Models\User;
@@ -191,6 +192,28 @@ class TransactionsTest extends TestCase
             ->assertHasErrors(['date' => 'after_or_equal']);
 
         $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_transaction_form_converts_total_cost_basis_to_per_share(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD']);
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('symbol', 'AAPL')
+            ->set('transaction_type', 'BUY')
+            ->set('date', now()->toDateString())
+            ->set('quantity', 4)
+            ->set('cost_basis', 400)
+            ->set('cost_basis_type', 'total')
+            ->set('currency', 'USD')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $transaction = Transaction::first();
+        $this->assertNotNull($transaction);
+        $this->assertEqualsWithDelta(100, $transaction->cost_basis, 0.000001);
     }
 
     public function test_transaction_form_rejects_symbols_the_import_would_reject(): void

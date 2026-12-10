@@ -33,6 +33,8 @@ new class extends Component
 
     public ?float $cost_basis;
 
+    public string $cost_basis_type = 'per_share';
+
     public ?float $sale_price;
 
     public bool $confirmingTransactionDeletion = false;
@@ -56,9 +58,27 @@ new class extends Component
                 new QuantityValidationRule($this->portfolio, $this->symbol, $this->transaction_type, $this->date, $this->transaction),
             ],
             'currency' => ['required', 'exists:currencies,currency'],
+            'cost_basis_type' => ['required', 'in:per_share,total'],
             'cost_basis' => 'exclude_if:transaction_type,SELL|min:0|numeric',
             'sale_price' => 'exclude_if:transaction_type,BUY|min:0|numeric',
         ];
+    }
+
+    private function validatedTransactionData(): array
+    {
+        $validated = $this->validatedTransactionData();
+
+        if (
+            ($validated['transaction_type'] ?? null) === 'BUY'
+            && ($validated['cost_basis_type'] ?? 'per_share') === 'total'
+            && isset($validated['cost_basis'])
+        ) {
+            $validated['cost_basis'] /= $validated['quantity'];
+        }
+
+        unset($validated['cost_basis_type']);
+
+        return $validated;
     }
 
     public function mount()
@@ -95,7 +115,7 @@ new class extends Component
     {
         $this->authorize('fullAccess', $this->transaction->portfolio);
 
-        $validated = $this->validate();
+        $validated = $this->validatedTransactionData();
 
         // moving a transaction also requires full access to the destination portfolio
         $this->authorize('fullAccess', Portfolio::find($validated['portfolio_id']));
@@ -117,7 +137,7 @@ new class extends Component
 
         $this->authorize('fullAccess', $this->portfolio);
 
-        $validated = $this->validate();
+        $validated = $this->validatedTransactionData();
 
         $transaction = $this->portfolio->transactions()->create($validated);
         $transaction->save();
@@ -185,10 +205,10 @@ new class extends Component
                 </x-slot:prepend>
             </x-ui.input>
         @else
-            <x-ui.input 
-                label="{{ __('Cost Basis') }}" 
-                wire:model.number="cost_basis" 
-                required 
+            <x-ui.input
+                label="{{ $cost_basis_type === 'total' ? __('Total Cost Basis') : __('Cost Basis Per Share') }}"
+                wire:model.number="cost_basis"
+                required
                 type="number"
                 step="any"
             >
@@ -204,7 +224,20 @@ new class extends Component
                         id="currency"
                     />
                 </x-slot:prepend>
-             
+
+                <x-slot:append>
+                    <x-ui.select
+                        class="rounded-s-none border-s-0 bg-base-200"
+                        :options="[
+                            ['id' => 'per_share', 'name' => __('Per Share')],
+                            ['id' => 'total', 'name' => __('Total')],
+                        ]"
+                        option-value="id"
+                        option-label="name"
+                        wire:model="cost_basis_type"
+                        id="cost-basis-type"
+                    />
+                </x-slot:append>
             </x-ui.input>
         @endif
 
