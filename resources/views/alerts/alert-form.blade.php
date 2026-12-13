@@ -339,7 +339,7 @@ new class extends Component
         }
 
         if ($this->ai_message && $draft->type !== Alert::TYPE_AI_WATCH && Ai::enabled()) {
-            $channels[0] = __('notify me in the bell with a message written by AI');
+            $channels[0] = __('notify me in the app with a message written by AI');
         }
 
         if ($draft->type === Alert::TYPE_AI_WATCH) {

@@ -563,7 +563,7 @@
     "Too many requests. Try again in a minute.": "Trop de requêtes. Réessayez dans une minute.",
     "AI couldn't fill in the form. Try again, or fill it in yourself.": "L'IA n'a pas pu remplir le formulaire. Réessayez ou remplissez-le vous-même.",
     "AI checks this after each daily close, using your portfolios and market data, and alerts you when the answer turns to yes.": "L'IA le vérifie après chaque clôture quotidienne à partir de vos portefeuilles et des données de marché, et vous prévient quand la réponse devient oui.",
-    "notify me in the bell with a message written by AI": "prévenez-moi dans la cloche avec un message rédigé par l'IA",
+    "notify me in the app with a message written by AI": "prévenez-moi dans l'application avec un message rédigé par l'IA",
     "When AI finds your condition is true": "Quand l'IA constate que votre condition est vraie",
     "When AI finds that “:condition” is true": "Quand l'IA constate que « :condition » est vrai",
     "each time it turns true.": "chaque fois qu'elle devient vraie.",

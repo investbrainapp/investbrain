@@ -563,7 +563,7 @@
     "Too many requests. Try again in a minute.": "Too many requests. Try again in a minute.",
     "AI couldn't fill in the form. Try again, or fill it in yourself.": "AI couldn't fill in the form. Try again, or fill it in yourself.",
     "AI checks this after each daily close, using your portfolios and market data, and alerts you when the answer turns to yes.": "AI checks this after each daily close, using your portfolios and market data, and alerts you when the answer turns to yes.",
-    "notify me in the bell with a message written by AI": "notify me in the bell with a message written by AI",
+    "notify me in the app with a message written by AI": "notify me in the app with a message written by AI",
     "When AI finds your condition is true": "When AI finds your condition is true",
     "When AI finds that “:condition” is true": "When AI finds that “:condition” is true",
     "each time it turns true.": "each time it turns true.",
