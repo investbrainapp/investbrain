@@ -587,5 +587,7 @@
     "Cost basis entry": "Saisie du coût de base",
     "That's more than 20% above the current price. Did you enter the total cost?": "C'est plus de 20 % au-dessus du cours actuel. Avez-vous saisi le coût total ?",
     "Use total": "Utiliser le total",
-    "Summary": "Résumé"
+    "Summary": "Résumé",
+    "No alerts match these filters": "Aucune alerte ne correspond à ces filtres",
+    "Clear the filters to see all your alerts.": "Effacez les filtres pour voir toutes vos alertes."
 }
