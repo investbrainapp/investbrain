@@ -460,5 +460,13 @@
     "No new notifications": "Aucune nouvelle notification",
     "New notifications": "Nouvelles notifications",
     ":app :latest is now available.": ":app :latest est maintenant disponible.",
-    "{1} You are :count version behind.|[2,*] You are :count versions behind.": "{1} Vous avez :count version de retard.|[2,*] Vous avez :count versions de retard."
+    "{1} You are :count version behind.|[2,*] You are :count versions behind.": "{1} Vous avez :count version de retard.|[2,*] Vous avez :count versions de retard.",
+    "Per Share": "Par action",
+    "Total": "Total",
+    "Cost Basis Per Share": "Coût de base par action",
+    ":amount per share": ":amount par action",
+    ":amount total": ":amount au total",
+    "Cost basis entry": "Saisie du coût de base",
+    "That's more than 20% above the current price. Did you enter the total cost?": "C'est plus de 20 % au-dessus du cours actuel. Avez-vous saisi le coût total ?",
+    "Use total": "Utiliser le total"
 }

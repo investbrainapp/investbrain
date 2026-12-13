@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Interfaces\MarketData\MarketDataInterface;
+use App\Interfaces\MarketData\Types\Ohlc;
 use App\Models\Holding;
+use App\Models\MarketData;
 use App\Models\Portfolio;
 use App\Models\Transaction;
 use App\Models\User;
@@ -191,6 +194,121 @@ class TransactionsTest extends TestCase
             ->assertHasErrors(['date' => 'after_or_equal']);
 
         $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_transaction_form_converts_total_cost_basis_to_per_share(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD']);
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('symbol', 'AAPL')
+            ->set('transaction_type', 'BUY')
+            ->set('date', now()->toDateString())
+            ->set('quantity', 4)
+            ->set('cost_basis', 400)
+            ->set('cost_basis_type', 'total')
+            ->set('currency', 'USD')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $transaction = Transaction::first();
+        $this->assertNotNull($transaction);
+        $this->assertEqualsWithDelta(100, $transaction->cost_basis, 0.000001);
+    }
+
+    public function test_transaction_form_converts_total_cost_basis_when_updating(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        $transaction = Transaction::factory()->buy()->portfolio($portfolio->id)->symbol('AAPL')->create(['quantity' => 5, 'cost_basis' => 10]);
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio, 'transaction' => $transaction])
+            ->set('cost_basis', 600)
+            ->set('cost_basis_type', 'total')
+            ->call('update')
+            ->assertHasNoErrors();
+
+        $this->assertEqualsWithDelta(120, $transaction->fresh()->cost_basis, 0.000001);
+    }
+
+    public function test_transaction_form_knows_the_stored_market_price_to_warn_about_totals(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD', 'market_value' => 230.19]);
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('currency', 'USD')
+            ->assertSet('marketPrice', null)
+            ->set('symbol', 'aapl')
+            ->assertSet('marketPrice', 230.19)
+            ->set('symbol', 'NOTSTORED')
+            ->assertSet('marketPrice', null);
+
+        $this->assertNull(MarketData::find('NOTSTORED'));
+    }
+
+    public function test_transaction_form_compares_against_the_close_on_the_transaction_date(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD', 'market_value' => 230.19]);
+
+        $this->mock(MarketDataInterface::class)
+            ->shouldReceive('history')
+            ->once()
+            ->andReturn(collect([
+                '2024-03-07' => new Ohlc(['symbol' => 'AAPL', 'date' => '2024-03-07', 'close' => 169.00]),
+                '2024-03-08' => new Ohlc(['symbol' => 'AAPL', 'date' => '2024-03-08', 'close' => 170.73]),
+                '2024-03-11' => new Ohlc(['symbol' => 'AAPL', 'date' => '2024-03-11', 'close' => 172.75]),
+            ]));
+
+        // a Sunday uses the Friday before it
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('currency', 'USD')
+            ->set('symbol', 'AAPL')
+            ->assertSet('marketPrice', 230.19)
+            ->set('date', '2024-03-10')
+            ->assertSet('marketPrice', 170.73)
+            ->set('date', now()->toDateString())
+            ->assertSet('marketPrice', 230.19);
+    }
+
+    public function test_transaction_form_falls_back_to_the_latest_price_when_history_fails(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD', 'market_value' => 230.19]);
+
+        $this->mock(MarketDataInterface::class)
+            ->shouldReceive('history')
+            ->andThrow(new \Exception('Could not get market data'));
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('currency', 'USD')
+            ->set('symbol', 'AAPL')
+            ->set('date', '2024-03-10')
+            ->assertSet('marketPrice', 230.19);
+    }
+
+    public function test_transaction_form_ignores_a_currency_it_does_not_offer(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD', 'market_value' => 230.19]);
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('symbol', 'AAPL')
+            ->set('currency', 'NOTACURRENCY')
+            ->assertSet('marketPrice', null);
     }
 
     public function test_transaction_form_rejects_symbols_the_import_would_reject(): void
