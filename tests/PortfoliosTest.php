@@ -89,7 +89,9 @@ class PortfoliosTest extends TestCase
 
         $this->expectException(CannotUpdateLockedPropertyException::class);
 
-        Livewire::test('portfolio-performance-chart', ['portfolio' => $portfolio])
+        // the chart is lazy, and Livewire refuses any update before a lazy component loads, so load it first
+        Livewire::withoutLazyLoading()
+            ->test('portfolio-performance-chart', ['portfolio' => $portfolio])
             ->set('scopeOptions', [['id' => 'YTD', 'name' => 'Year to date', 'method' => 'subDays', 'args' => [1]]]);
     }
 
