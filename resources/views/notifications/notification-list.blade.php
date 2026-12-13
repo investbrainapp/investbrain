@@ -76,7 +76,7 @@ new class extends Component
                 @endif
             </button>
         @empty
-            <div class="py-10 text-center text-base-content/60">{{ __('No notifications yet') }}</div>
+            <div class="py-10 text-center text-base-content/60">{{ __('Nothing but dust and cobwebs.') }}</div>
         @endforelse
 
         <div class="mt-4">
