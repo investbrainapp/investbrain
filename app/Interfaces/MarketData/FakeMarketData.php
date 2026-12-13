@@ -84,6 +84,8 @@ class FakeMarketData implements MarketDataInterface
 
         $countOfDays = $days->count();
 
+        $series = [];
+
         foreach ($days as $index => $date) {
 
             $date = $date->toDateString();
