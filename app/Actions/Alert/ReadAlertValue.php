@@ -7,6 +7,7 @@ namespace App\Actions\Alert;
 use App\Models\Alert;
 use App\Models\DailyChange;
 use App\Models\MarketData;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 class ReadAlertValue
@@ -24,7 +25,7 @@ class ReadAlertValue
     {
         return match ($alert->type) {
             Alert::TYPE_PRICE => MarketData::find($alert->symbol)?->market_value,
-            Alert::TYPE_PORTFOLIO => $this->asUser($alert, fn () => $this->portfolioValue($alert)),
+            Alert::TYPE_PORTFOLIO => static::asUser($alert->user, fn () => $this->portfolioValue($alert)),
             default => null,
         };
     }
@@ -73,18 +74,19 @@ class ReadAlertValue
     }
 
     /**
-     * Run a callback as the alert's user, so figures come out in their display currency.
+     * Run a callback as the alert's user, so figures come out in their display currency and tools only
+     * see what that user can.
      *
      * @template T
      *
      * @param  callable(): T  $callback
      * @return T
      */
-    protected function asUser(Alert $alert, callable $callback): mixed
+    public static function asUser(User $user, callable $callback): mixed
     {
         $previousUser = Auth::user();
 
-        Auth::setUser($alert->user);
+        Auth::setUser($user);
 
         try {
             return $callback();

@@ -130,6 +130,7 @@ docker compose up -d
 
 | Option | Description | Default |
 | --- | --- | --- |
+| `ALERT_AI_WATCH_LIMIT` | How many [AI watches](alerts.md#ai-watches) each person can have. Every check calls your AI provider. | `10` |
 | `ALERT_WEBHOOKS_BLOCK_PRIVATE` | Refuse [alert webhooks](alerts.md#webhooks) to private, loopback, and link-local addresses such as `192.168.x.x` or `localhost`. Leave off to post alerts to services on your own network, like Home Assistant. Turn on if people you don't trust can register. | `false` |
 
 **MCP server**
@@ -142,7 +143,7 @@ docker compose up -d
 
 | Option | Description | Default |
 | --- | --- | --- |
-| `AI_CHAT_ENABLED` | Show the AI chat window on portfolio and holding pages. | `false` |
+| `AI_CHAT_ENABLED` | Turn on AI features: the AI chat window on portfolio and holding pages, [AI watch alerts](alerts.md#ai-watches), and AI-written alert messages. Turning it off turns off existing AI watches. | `false` |
 | `CHAT_PROVIDER` | One of `openai`, `anthropic`, `gemini`, `azure`, `groq`, `xai`, `deepseek`, `mistral`, `ollama`. | `openai` |
 | `CHAT_MODEL` | The model to use. Leave unset to use the provider's default. | Provider default |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `XAI_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY` | API key for the provider you chose. | none |

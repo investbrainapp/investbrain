@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions\Alert;
 
+use App\Ai\Agents\WriteAlertMessageAgent;
 use App\Models\Alert;
 use App\Models\AlertFiring;
 use App\Notifications\AlertTriggeredNotification;
+use App\Support\Ai;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
 
 class EvaluateAlert
 {
@@ -19,8 +24,10 @@ class EvaluateAlert
      * when it is armed and the value is past the line. Firing disarms it: a fire-once alert turns
      * itself off, and an every-crossing alert re-arms once the value has moved back across the line.
      * Price alerts fire at most once a day.
+     *
+     * An AI watch passes its answer as the value and the model's message, which replaces the standard one.
      */
-    public function handle(Alert $alert, ?float $value = null): ?AlertFiring
+    public function handle(Alert $alert, ?float $value = null, ?string $message = null): ?AlertFiring
     {
         $value ??= $this->readAlertValue->handle($alert);
 
@@ -40,7 +47,7 @@ class EvaluateAlert
             $alert->armed = false;
 
             if (! $this->firedToday($alert)) {
-                $firing = $this->fire($alert, $value);
+                $firing = $this->fire($alert, $value, $message);
             }
         }
 
@@ -57,8 +64,22 @@ class EvaluateAlert
         return $alert->type === Alert::TYPE_PRICE && $alert->last_fired_at?->isToday();
     }
 
-    protected function fire(Alert $alert, float $value): AlertFiring
+    protected function fire(Alert $alert, float $value, ?string $aiMessage): AlertFiring
     {
+        $title = $this->title($alert);
+        $message = $aiMessage ?? $this->message($alert, $value);
+        $writtenByAi = $aiMessage !== null;
+
+        // the AI-written message replaces the standard one, so there's only ever one summary
+        if (! $writtenByAi && $alert->ai_message && Ai::enabled()) {
+            $written = $this->writeAiMessage($alert, $title, $message);
+
+            if ($written !== null) {
+                $message = $written;
+                $writtenByAi = true;
+            }
+        }
+
         $alert->last_fired_at = now();
 
         if ($alert->repeat === Alert::REPEAT_ONCE) {
@@ -68,8 +89,9 @@ class EvaluateAlert
 
         $firing = $alert->firings()->create([
             'value' => $value,
-            'title' => $this->title($alert),
-            'message' => $this->message($alert, $value),
+            'title' => $title,
+            'message' => $message,
+            'written_by_ai' => $writtenByAi,
             'fired_at' => now(),
         ]);
 
@@ -79,10 +101,34 @@ class EvaluateAlert
     }
 
     /**
+     * The model's version of the message, or null to keep the standard one when it can't be written.
+     */
+    protected function writeAiMessage(Alert $alert, string $title, string $standardMessage): ?string
+    {
+        try {
+            $message = ReadAlertValue::asUser($alert->user, function () use ($alert, $title, $standardMessage) {
+                $agent = WriteAlertMessageAgent::make(alert: $alert, title: $title, standardMessage: $standardMessage);
+
+                return trim((string) $agent->prompt($agent->firing()));
+            });
+
+            return $message !== '' ? $message : null;
+        } catch (Throwable $e) {
+            Log::warning('Could not write an AI alert message.', ['alert_id' => $alert->id, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /**
      * e.g. "AAPL fell below $180.00"
      */
     protected function title(Alert $alert): string
     {
+        if ($alert->type === Alert::TYPE_AI_WATCH) {
+            return Str::limit((string) $alert->prompt, 120);
+        }
+
         $what = $alert->type === Alert::TYPE_PRICE
             ? $alert->subject()
             : $alert->subject().' '.mb_strtolower(Alert::metricLabel($alert->metric));
@@ -97,6 +143,10 @@ class EvaluateAlert
      */
     protected function message(Alert $alert, float $value): string
     {
+        if ($alert->type === Alert::TYPE_AI_WATCH) {
+            return __('The condition you asked AI to watch for is now true.');
+        }
+
         return $alert->type === Alert::TYPE_PRICE
             ? __(':symbol is at :value.', ['symbol' => $alert->symbol, 'value' => $alert->formatValue($value)])
             : __(':what is at :value after today\'s close.', [

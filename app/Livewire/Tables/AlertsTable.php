@@ -7,6 +7,8 @@ namespace App\Livewire\Tables;
 use App\Actions\Alert\DeleteAlert;
 use App\Actions\Alert\UpdateAlert;
 use App\Models\Alert;
+use App\Support\Ai;
+use App\Traits\Toast;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
@@ -20,6 +22,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -28,6 +31,7 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
     use InteractsWithActions;
     use InteractsWithSchemas;
     use InteractsWithTable;
+    use Toast;
 
     public function makeFilamentTranslatableContentDriver(): ?TranslatableContentDriver
     {
@@ -61,11 +65,11 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
                     ]),
                 SelectFilter::make('type')
                     ->label(__('Type'))
-                    ->options([
-                        Alert::TYPE_PRICE => Alert::typeLabel(Alert::TYPE_PRICE),
-                        Alert::TYPE_PORTFOLIO => Alert::typeLabel(Alert::TYPE_PORTFOLIO),
-                        Alert::TYPE_AI_WATCH => Alert::typeLabel(Alert::TYPE_AI_WATCH),
-                    ]),
+                    ->options(collect([Alert::TYPE_PRICE, Alert::TYPE_PORTFOLIO, Alert::TYPE_AI_WATCH])
+                        // AI watches are only listed when AI is on or someone still has one
+                        ->filter(fn (string $type) => $type !== Alert::TYPE_AI_WATCH || Ai::enabled() || Alert::myAlerts()->ofType(Alert::TYPE_AI_WATCH)->exists())
+                        ->mapWithKeys(fn (string $type) => [$type => Alert::typeLabel($type)])
+                        ->all()),
                 SelectFilter::make('delivers_to')
                     ->label(__('Delivers to'))
                     ->options([
@@ -107,7 +111,17 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
                     ->sortable(),
                 ToggleColumn::make('enabled')
                     ->label(__('On'))
-                    ->updateStateUsing(fn (Alert $record, bool $state) => app(UpdateAlert::class)->handle($record, ['enabled' => $state])->enabled),
+                    // an AI watch can't be turned on while AI is off; the status column says why
+                    ->disabled(fn (Alert $record) => $record->type === Alert::TYPE_AI_WATCH && ! $record->enabled && ! Ai::enabled())
+                    ->updateStateUsing(function (Alert $record, bool $state) {
+                        try {
+                            return app(UpdateAlert::class)->handle($record, ['enabled' => $state])->enabled;
+                        } catch (ValidationException $e) {
+                            $this->error($e->validator->errors()->first());
+
+                            return $record->enabled;
+                        }
+                    }),
                 TextColumn::make('off_reason')
                     ->label(__('Status'))
                     ->state(fn (Alert $record) => $record->offReasonLabel())

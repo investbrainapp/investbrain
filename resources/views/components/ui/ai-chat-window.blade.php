@@ -6,6 +6,7 @@ use App\Ai\Agents\ChatWithSuggestedPromptsAgent;
 use App\Models\ChatWithConversation;
 use App\Models\Holding;
 use App\Models\Portfolio;
+use App\Support\Ai;
 use App\Traits\Toast;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\RateLimiter;
@@ -42,6 +43,8 @@ new class extends Component
     // methods
     public function mount(): void
     {
+        abort_unless(Ai::enabled(), 404);
+
         $chatWith = ChatWithConversation::firstOrCreate(
             [
                 'chatable_type' => $this->chatable::class,
@@ -101,6 +104,13 @@ new class extends Component
 
     public function generateCompletion(): void
     {
+        // the client can call this directly, so check here too in case AI was turned off since the page loaded
+        if (! Ai::enabled()) {
+            $this->resetPrompt();
+
+            return;
+        }
+
         // counted here rather than in startCompletion, since the client can call this directly
         if (! $this->attempt()) {
             $this->addRateLimitedMessage();
@@ -146,7 +156,7 @@ new class extends Component
     #[Async]
     public function generateSuggestedPrompts(): void
     {
-        if (empty($this->messages) || ! $this->attempt('suggestions')) {
+        if (! Ai::enabled() || empty($this->messages) || ! $this->attempt('suggestions')) {
             $this->suggested_prompts = [];
 
             return;
