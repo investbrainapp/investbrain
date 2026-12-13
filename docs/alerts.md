@@ -33,7 +33,7 @@ Alerts fire when the value **crosses** the line, not while it stays past it, so 
 
 ## Where alerts go
 
-Every alert shows in the notification bell. You can also have it emailed to you (this needs [email set up](self-hosting.md#options)) or posted to a webhook.
+Every alert shows in the [notification bell](getting-started.md#notifications). You can also have it emailed to you (this needs [email set up](self-hosting.md#options)) or posted to a webhook.
 
 ## Webhooks
 

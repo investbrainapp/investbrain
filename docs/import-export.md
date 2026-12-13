@@ -36,7 +36,7 @@ Investbrain imports `.xlsx` workbooks of up to 2 MB. The easiest starting point 
 1. Click **Select a file** and choose your workbook.
 2. Click **Import**.
 
-The import runs in the background, so you can click **Dismiss** and keep using Investbrain. You'll also get an email notification once it completes. That email is only sent once you've [set up email](self-hosting.md#email).
+The import runs in the background, so you can click **Dismiss** and keep using Investbrain. When it finishes, the result shows up in your [notification bell](getting-started.md#notifications). You'll also get an email, once you've [set up email](self-hosting.md#email).
 
 ![The import progress dialog](images/import-export-progress.png)
 
