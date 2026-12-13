@@ -467,5 +467,13 @@
     "Mark all read": "Marcar todo como leído",
     "Unread": "Sin leer",
     "No notifications yet": "Aún no hay notificaciones",
-    "View all notifications": "Ver todas las notificaciones"
+    "View all notifications": "Ver todas las notificaciones",
+    "Per Share": "Por acción",
+    "Total": "Total",
+    "Cost Basis Per Share": "Costo base por acción",
+    ":amount per share": ":amount por acción",
+    ":amount total": ":amount en total",
+    "Cost basis entry": "Forma de ingresar el costo base",
+    "That's more than 20% above the current price. Did you enter the total cost?": "Es más de un 20% por encima del precio actual. ¿Ingresaste el costo total?",
+    "Use total": "Usar total"
 }

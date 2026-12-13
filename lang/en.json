@@ -467,5 +467,13 @@
     "Mark all read": "Mark all read",
     "Unread": "Unread",
     "No notifications yet": "No notifications yet",
-    "View all notifications": "View all notifications"
+    "View all notifications": "View all notifications",
+    "Per Share": "Per Share",
+    "Total": "Total",
+    "Cost Basis Per Share": "Cost Basis Per Share",
+    ":amount per share": ":amount per share",
+    ":amount total": ":amount total",
+    "Cost basis entry": "Cost basis entry",
+    "That's more than 20% above the current price. Did you enter the total cost?": "That's more than 20% above the current price. Did you enter the total cost?",
+    "Use total": "Use total"
 }
