@@ -562,5 +562,7 @@
     "Cost basis entry": "Cost basis entry",
     "That's more than 20% above the current price. Did you enter the total cost?": "That's more than 20% above the current price. Did you enter the total cost?",
     "Use total": "Use total",
-    "Summary": "Summary"
+    "Summary": "Summary",
+    "No alerts match these filters": "No alerts match these filters",
+    "Clear the filters to see all your alerts.": "Clear the filters to see all your alerts."
 }

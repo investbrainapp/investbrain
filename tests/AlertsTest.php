@@ -405,6 +405,29 @@ class AlertsTest extends TestCase
         $this->assertFalse($alert->ai_message);
     }
 
+    public function test_the_alerts_table_shows_only_alerts_that_are_on_by_default(): void
+    {
+        $on = Alert::factory()->for($this->user)->create();
+        $off = Alert::factory()->for($this->user)->create(['enabled' => false]);
+
+        Livewire::test(AlertsTable::class)
+            ->assertCanSeeTableRecords([$on])
+            ->assertCanNotSeeTableRecords([$off])
+            ->removeTableFilter('enabled')
+            ->assertCanSeeTableRecords([$on, $off]);
+    }
+
+    public function test_the_alerts_table_says_when_filters_hide_every_alert(): void
+    {
+        Livewire::test(AlertsTable::class)->assertSee('No alerts yet');
+
+        Alert::factory()->for($this->user)->create(['enabled' => false]);
+
+        Livewire::test(AlertsTable::class)
+            ->assertSee('No alerts match these filters')
+            ->assertDontSee('No alerts yet');
+    }
+
     public function test_the_alerts_table_filters_by_where_alerts_are_delivered(): void
     {
         $bellOnly = Alert::factory()->for($this->user)->create();

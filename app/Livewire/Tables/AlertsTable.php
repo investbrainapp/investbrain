@@ -58,7 +58,8 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
                     ->options([
                         '1' => __('On'),
                         '0' => __('Off'),
-                    ]),
+                    ])
+                    ->default('1'),
                 SelectFilter::make('type')
                     ->label(__('Type'))
                     ->options([
@@ -131,10 +132,18 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
                     ->modalDescription(__('This alert and its history will be deleted. This can\'t be undone.'))
                     ->action(fn (Alert $record) => app(DeleteAlert::class)->handle($record)),
             ])
-            ->emptyStateHeading(__('No alerts yet'))
-            ->emptyStateDescription(__('Create an alert to hear about it when a price or portfolio crosses a line.'))
+            // the table opens on alerts that are on, so a user whose alerts are all off still has some
+            ->emptyStateHeading(fn (): string => $this->hasAnyAlerts() ? __('No alerts match these filters') : __('No alerts yet'))
+            ->emptyStateDescription(fn (): string => $this->hasAnyAlerts()
+                ? __('Clear the filters to see all your alerts.')
+                : __('Create an alert to hear about it when a price or portfolio crosses a line.'))
             ->paginated([25, 50, 100])
             ->stackedOnMobile();
+    }
+
+    protected function hasAnyAlerts(): bool
+    {
+        return Alert::myAlerts()->exists();
     }
 
     public function render(): string
