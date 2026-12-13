@@ -240,6 +240,18 @@ Press `Cmd+K` (Mac) or `Ctrl+K` (Windows and Linux) anywhere in the app, or clic
 
 ![The search dialog showing portfolio and holding results](images/user-guide-search.png) 
 
+## Notifications
+
+The bell in the top bar lists your latest notifications, such as an [alert](alerts.md) that fired or the result of an [import](import-export.md#importing-into-investbrain), with a count of the ones you haven't read. Admins of a self-hosted instance also see a notice there when a new version of Investbrain is out.
+
+- Click a notification to mark it read and open what it's about.
+- Click **Mark all read** to clear the count.
+- Click **View all notifications** to see every notification, read or not.
+- The bell checks for new notifications once a minute, so you don't need to reload the page.
+- Read notifications are deleted after 90 days.
+
+AI assistants connected through the [MCP server](mcp.md) can read your notifications and mark them read.
+
 ## AI chat
 
 When AI chat is available, every portfolio and holding page shows an **AI Chat** window. It's off until you [enable it and choose an AI provider](self-hosting.md#ai-chat). The assistant is given the details of that portfolio or holding (quantities, cost basis, market value, gains, and dividends) so you can ask questions like:

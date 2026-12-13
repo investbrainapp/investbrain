@@ -3,6 +3,7 @@
     'label' => null,
     'right' => false,
     'hint' => null,
+    'tooltip' => null,
     'hintClass' => 'label-text-alt text-gray-400 py-1 pb-0',
     'tight' => false,
     
@@ -25,6 +26,20 @@
             <span @class(["flex-1" => !$tight])>
                 {{ $label}}
 
+                @if($tooltip)
+                    <span
+                        class="tooltip font-normal align-middle"
+                        data-tip="{{ $tooltip }}"
+                        tabindex="0"
+                        role="img"
+                        aria-label="{{ $tooltip }}"
+                        x-data
+                        x-on:click.prevent
+                    >
+                        <x-ui.icon name="o-information-circle" class="w-4 h-4 text-base-content/50" />
+                    </span>
+                @endif
+
                 @if($attributes->get('required'))
                     <span class="text-error">*</span>
                 @endif
@@ -35,6 +50,20 @@
 
         @if(!$right)
             {{ $label}}
+
+            @if($tooltip)
+                <span
+                    class="tooltip font-normal align-middle"
+                    data-tip="{{ $tooltip }}"
+                    tabindex="0"
+                    role="img"
+                    aria-label="{{ $tooltip }}"
+                    x-data
+                    x-on:click.prevent
+                >
+                    <x-ui.icon name="o-information-circle" class="w-4 h-4 text-base-content/50" />
+                </span>
+            @endif
 
             @if($attributes->get('required'))
                 <span class="text-error">*</span>

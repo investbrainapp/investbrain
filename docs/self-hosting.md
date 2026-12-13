@@ -126,6 +126,12 @@ docker compose up -d
 | --- | --- | --- |
 | `BASE_CURRENCY` | The currency Investbrain stores converted values in internally. See [Currency](#currency) before changing it. | `USD` |
 
+**Alerts**
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `ALERT_WEBHOOKS_BLOCK_PRIVATE` | Refuse [alert webhooks](alerts.md#webhooks) to private, loopback, and link-local addresses such as `192.168.x.x` or `localhost`. Leave off to post alerts to services on your own network, like Home Assistant. Turn on if people you don't trust can register. | `false` |
+
 **MCP server**
 
 | Option | Description | Default |

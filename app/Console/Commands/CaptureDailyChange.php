@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Jobs\EvaluatePortfolioAlertsJob;
 use App\Models\Holding;
 use App\Models\Portfolio;
 use Illuminate\Console\Command;
@@ -57,5 +58,8 @@ class CaptureDailyChange extends Command
                 'total_market_value' => $marketValues->get($portfolio->id, 0),
             ]);
         });
+
+        // portfolio alerts are checked once per close, against the figures just captured
+        EvaluatePortfolioAlertsJob::dispatch();
     }
 }

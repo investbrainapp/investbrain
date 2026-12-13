@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Http\ApiControllers\Controller as ApiController;
 use App\Interfaces\MarketData\FallbackInterface;
 use App\Interfaces\MarketData\MarketDataInterface;
+use App\Livewire\Tables\AlertsTable;
 use App\Livewire\Tables\HoldingsTable;
 use App\Livewire\Tables\TransactionsTable;
 use App\Models\User;
@@ -119,7 +120,7 @@ class AppServiceProvider extends ServiceProvider
      */
     protected function moveFilterIndicatorsIntoTableToolbar(): void
     {
-        $tables = [HoldingsTable::class, TransactionsTable::class];
+        $tables = [AlertsTable::class, HoldingsTable::class, TransactionsTable::class];
 
         FilamentView::registerRenderHook(
             TablesRenderHook::TOOLBAR_GROUPING_SELECTOR_AFTER,

@@ -10,6 +10,7 @@ You can move your data to a new instance at any time by [exporting it](import-ex
 
 - [Getting started](getting-started.md) - the dashboard, portfolios, sharing, transactions, holdings, dividends, splits, search, and AI chat
 - [Account settings](account-settings.md) - profile, locale and display currency, password, two-factor authentication, social logins, authorized apps, and deleting your account
+- [Alerts](alerts.md) - hearing about it when a price or portfolio crosses a line, by the notification bell, email, or webhook
 - [Import and export](import-export.md) - backing up your data, moving between instances, and bulk-loading transactions from a spreadsheet
 - [MCP server](mcp.md) - connecting AI assistants such as Claude, ChatGPT, Cursor, or VS Code to your Investbrain account
 
