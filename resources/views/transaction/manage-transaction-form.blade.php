@@ -64,9 +64,14 @@ new class extends Component
         ];
     }
 
+    /**
+     * Validate the form and convert a total cost basis to the per-share value transactions store.
+     *
+     * @return array<string, mixed>
+     */
     private function validatedTransactionData(): array
     {
-        $validated = $this->validatedTransactionData();
+        $validated = $this->validate();
 
         if (
             ($validated['transaction_type'] ?? null) === 'BUY'
@@ -234,7 +239,7 @@ new class extends Component
                         ]"
                         option-value="id"
                         option-label="name"
-                        wire:model="cost_basis_type"
+                        wire:model.live="cost_basis_type"
                         id="cost-basis-type"
                     />
                 </x-slot:append>

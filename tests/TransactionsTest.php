@@ -196,6 +196,7 @@ class TransactionsTest extends TestCase
 
     public function test_transaction_form_converts_total_cost_basis_to_per_share(): void
     {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
         $this->actingAs(User::factory()->create());
         $portfolio = Portfolio::factory()->create();
         MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD']);
@@ -214,6 +215,22 @@ class TransactionsTest extends TestCase
         $transaction = Transaction::first();
         $this->assertNotNull($transaction);
         $this->assertEqualsWithDelta(100, $transaction->cost_basis, 0.000001);
+    }
+
+    public function test_transaction_form_converts_total_cost_basis_when_updating(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        $transaction = Transaction::factory()->buy()->portfolio($portfolio->id)->symbol('AAPL')->create(['quantity' => 5, 'cost_basis' => 10]);
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio, 'transaction' => $transaction])
+            ->set('cost_basis', 600)
+            ->set('cost_basis_type', 'total')
+            ->call('update')
+            ->assertHasNoErrors();
+
+        $this->assertEqualsWithDelta(120, $transaction->fresh()->cost_basis, 0.000001);
     }
 
     public function test_transaction_form_rejects_symbols_the_import_would_reject(): void

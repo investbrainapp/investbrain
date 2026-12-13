@@ -460,5 +460,8 @@
     "No new notifications": "Aucune nouvelle notification",
     "New notifications": "Nouvelles notifications",
     ":app :latest is now available.": ":app :latest est maintenant disponible.",
-    "{1} You are :count version behind.|[2,*] You are :count versions behind.": "{1} Vous avez :count version de retard.|[2,*] Vous avez :count versions de retard."
+    "{1} You are :count version behind.|[2,*] You are :count versions behind.": "{1} Vous avez :count version de retard.|[2,*] Vous avez :count versions de retard.",
+    "Per Share": "Par action",
+    "Total": "Total",
+    "Cost Basis Per Share": "Coût de base par action"
 }
