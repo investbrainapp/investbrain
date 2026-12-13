@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Alert;
 use App\Models\Holding;
 use App\Models\MarketData;
 use Illuminate\Console\Command;
@@ -50,17 +51,26 @@ class RefreshMarketData extends Command
             ->select(['symbol'])
             ->distinct();
 
+        // and the symbols price alerts watch, which may not be held by anyone
+        $alertSymbols = Alert::enabled()
+            ->ofType(Alert::TYPE_PRICE)
+            ->select(['symbol'])
+            ->distinct();
+
         if ($this->option('user')) {
             $holdings->myHoldings($this->option('user'));
+            $alertSymbols->myAlerts($this->option('user'));
         }
 
-        foreach ($holdings->get() as $holding) {
-            $this->line('Refreshing '.$holding->symbol);
+        $symbols = $holdings->pluck('symbol')->merge($alertSymbols->pluck('symbol'))->unique();
+
+        foreach ($symbols as $symbol) {
+            $this->line('Refreshing '.$symbol);
 
             try {
-                MarketData::getMarketData($holding->symbol, $force);
+                MarketData::getMarketData($symbol, $force);
             } catch (\Throwable $e) {
-                $this->line('Could not refresh '.$holding->symbol.' ('.$e->getMessage().')');
+                $this->line('Could not refresh '.$symbol.' ('.$e->getMessage().')');
             }
         }
     }

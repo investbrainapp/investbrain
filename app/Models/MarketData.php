@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Actions\CopyToBaseCurrency;
 use App\Casts\BaseCurrency;
 use App\Interfaces\MarketData\MarketDataInterface;
+use App\Jobs\EvaluatePriceAlertsJob;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Pipeline;
@@ -65,6 +66,17 @@ class MarketData extends Model
                     CopyToBaseCurrency::class,
                 ])
                 ->then(fn (MarketData $market_data) => $market_data);
+        });
+
+        static::saved(function (MarketData $market_data) {
+
+            // check the alerts on this symbol when its price changes
+            if (
+                ($market_data->wasRecentlyCreated || $market_data->wasChanged('market_value'))
+                && Alert::enabled()->ofType(Alert::TYPE_PRICE)->where('symbol', $market_data->symbol)->exists()
+            ) {
+                EvaluatePriceAlertsJob::dispatch($market_data->symbol);
+            }
         });
     }
 

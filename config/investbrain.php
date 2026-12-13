@@ -36,4 +36,8 @@ return [
         'GBX' => ['alias_of' => 'GBP', 'label' => 'British Sterling Pence', 'adjustment' => 100],
         'ZAC' => ['alias_of' => 'ZAR', 'label' => 'South Africa Rand Cent', 'adjustment' => 100],
     ],
+
+    'alerts' => [
+        'block_private_webhooks' => (bool) env('ALERT_WEBHOOKS_BLOCK_PRIVATE', false), // refuse webhook URLs on private, loopback or link-local addresses
+    ],
 ];

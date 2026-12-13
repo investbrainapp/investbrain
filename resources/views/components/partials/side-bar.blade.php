@@ -81,6 +81,8 @@ new class extends Component
             <x-ui.menu-item icon="o-document-plus" title="{{ __('Create Portfolio') }}" link="{{ route('portfolio.create') }}" class="font-medium text-md" />
 
             <x-ui.menu-item icon="o-banknotes" title="{{ __('Transactions') }}" link="{{ route('transaction.index') }}" class="font-medium text-md" />
+
+            <x-ui.menu-item icon="o-bell-alert" title="{{ __('Alerts') }}" link="{{ route('alerts.index') }}" class="font-medium text-md" />
        
         </x-ui.menu>
         <div class="flex-1"></div>

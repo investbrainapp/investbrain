@@ -35,6 +35,8 @@ Route::middleware(['auth', 'web'])->group(function () {
 
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transaction.index');
 
+    Route::view('/alerts', 'alerts.index')->name('alerts.index');
+
     Route::view('/notifications', 'notifications.index')->name('notifications.index');
 
     Route::view('/provider-health', 'provider-health.index')
