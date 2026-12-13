@@ -419,7 +419,7 @@ new class extends Component
 
             <x-ui.toggle label="{{ __('Email me') }}" wire:model.live="notify_email" right />
 
-            <x-ui.toggle label="{{ __('Send a webhook') }}" wire:model.live="use_webhook" right hint="{{ __('Posts JSON to Discord, Slack, ntfy, Home Assistant and similar services.') }}" />
+            <x-ui.toggle label="{{ __('Send a webhook') }}" wire:model.live="use_webhook" right tooltip="{{ __('Posts JSON to Discord, Slack, ntfy, Home Assistant and similar services.') }}" />
 
             @if ($use_webhook)
                 <div class="flex items-end gap-2">
@@ -431,7 +431,10 @@ new class extends Component
             @endif
         </fieldset>
 
-        <p class="text-sm text-base-content/80">{{ $this->summary }}</p>
+        <section class="rounded-box border border-base-300 p-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-1">{{ __('Summary') }}</h3>
+            <p class="text-sm text-base-content/80">{{ $this->summary }}</p>
+        </section>
 
         <x-slot:actions>
             <x-ui.button
