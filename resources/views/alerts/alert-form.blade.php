@@ -561,10 +561,15 @@ new class extends Component
             @endif
         </fieldset>
 
-        <section class="rounded-box border border-base-300 p-3">
-            <h3 class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-1">{{ __('Summary') }}</h3>
-            <p class="text-sm text-base-content/80">{{ $this->summary }}</p>
-        </section>
+        <div>
+            <label class="pt-0 label label-text font-semibold">
+                <span>{{ __('Summary') }}</span>
+            </label>
+
+            <div class="border-primary border rounded-md px-4 py-3">
+                <p class="text-sm text-base-content/80">{{ $this->summary }}</p>
+            </div>
+        </div>
 
         <x-slot:actions>
             <x-ui.button
