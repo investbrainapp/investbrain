@@ -23,5 +23,8 @@
         "@alpinejs/resize": "^3.14.9",
         "alpinejs": "^3.14.9",
         "apexcharts": "~3.54.1"
+    },
+    "overrides": {
+        "postcss-selector-parser": "^6.1.5"
     }
 }

@@ -581,5 +581,13 @@
     "Each weekday": "Cada día laborable",
     "Fridays": "Los viernes",
     "Have AI write the message": "Que la IA escriba el mensaje",
-    "Replaces the standard message with one that adds context, like your position and average cost.": "Sustituye el mensaje estándar por uno con contexto, como tu posición y tu coste medio."
+    "Replaces the standard message with one that adds context, like your position and average cost.": "Sustituye el mensaje estándar por uno con contexto, como tu posición y tu coste medio.",
+    "Per Share": "Por acción",
+    "Total": "Total",
+    "Cost Basis Per Share": "Costo base por acción",
+    ":amount per share": ":amount por acción",
+    ":amount total": ":amount en total",
+    "Cost basis entry": "Forma de ingresar el costo base",
+    "That's more than 20% above the current price. Did you enter the total cost?": "Es más de un 20% por encima del precio actual. ¿Ingresaste el costo total?",
+    "Use total": "Usar total"
 }

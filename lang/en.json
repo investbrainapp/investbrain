@@ -581,5 +581,13 @@
     "Each weekday": "Each weekday",
     "Fridays": "Fridays",
     "Have AI write the message": "Have AI write the message",
-    "Replaces the standard message with one that adds context, like your position and average cost.": "Replaces the standard message with one that adds context, like your position and average cost."
+    "Replaces the standard message with one that adds context, like your position and average cost.": "Replaces the standard message with one that adds context, like your position and average cost.",
+    "Per Share": "Per Share",
+    "Total": "Total",
+    "Cost Basis Per Share": "Cost Basis Per Share",
+    ":amount per share": ":amount per share",
+    ":amount total": ":amount total",
+    "Cost basis entry": "Cost basis entry",
+    "That's more than 20% above the current price. Did you enter the total cost?": "That's more than 20% above the current price. Did you enter the total cost?",
+    "Use total": "Use total"
 }
