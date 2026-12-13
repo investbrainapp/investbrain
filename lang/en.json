@@ -519,7 +519,7 @@
     "Checked after each daily close.": "Checked after each daily close.",
     ":what is at :value now.": ":what is at :value now.",
     "It's already past this line, so the alert fires the next time it crosses.": "It's already past this line, so the alert fires the next time it crosses.",
-    "notify me in the bell": "notify me in the bell",
+    "notify me in the app": "notify me in the app",
     "by email": "by email",
     "by webhook": "by webhook",
     "When it crosses your line": "When it crosses your line",

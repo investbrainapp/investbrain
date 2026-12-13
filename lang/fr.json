@@ -519,7 +519,7 @@
     "Checked after each daily close.": "Vérifiée après chaque clôture quotidienne.",
     ":what is at :value now.": ":what est actuellement à :value.",
     "It's already past this line, so the alert fires the next time it crosses.": "Ce seuil est déjà franchi, l'alerte se déclenchera donc au prochain franchissement.",
-    "notify me in the bell": "prévenez-moi dans la cloche",
+    "notify me in the app": "prévenez-moi dans l'application",
     "by email": "par e-mail",
     "by webhook": "par webhook",
     "When it crosses your line": "Quand il franchit votre seuil",
