@@ -460,5 +460,12 @@
     "No new notifications": "No new notifications",
     "New notifications": "New notifications",
     ":app :latest is now available.": ":app :latest is now available.",
-    "{1} You are :count version behind.|[2,*] You are :count versions behind.": "{1} You are :count version behind.|[2,*] You are :count versions behind."
+    "{1} You are :count version behind.|[2,*] You are :count versions behind.": "{1} You are :count version behind.|[2,*] You are :count versions behind.",
+    "Import finished": "Import finished",
+    "Your portfolios, transactions and daily changes are now available.": "Your portfolios, transactions and daily changes are now available.",
+    "{1} :count unread notification|[2,*] :count unread notifications": "{1} :count unread notification|[2,*] :count unread notifications",
+    "Mark all read": "Mark all read",
+    "Unread": "Unread",
+    "No notifications yet": "No notifications yet",
+    "View all notifications": "View all notifications"
 }

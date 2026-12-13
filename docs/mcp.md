@@ -144,6 +144,8 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | `show-holding` | Read | One holding | `portfolio_id`, `symbol` |
 | `update-holding` | Write | Change holding options | `portfolio_id`, `symbol`, `reinvest_dividends` |
 | `show-market-data` | Read | Price, market cap, dividend yield, and other data for a symbol | `symbol` |
+| `list-notifications` | Read | Notifications in your notification bell, newest first | `unread_only`, `page`, `items_per_page` |
+| `mark-notifications-read` | Write | Mark notifications as read | `notification_ids`, or `all` |
 
 List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](api.md#openapi-specification).
 

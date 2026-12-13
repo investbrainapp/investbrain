@@ -10,6 +10,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Arr;
@@ -43,6 +44,9 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable
 
             // through the model so the export files are removed too
             BackupExport::where('user_id', $user->id)->get()->each->delete();
+
+            // notifications point at the user by morph, so the database can't cascade them
+            $user->notifications()->delete();
         });
     }
 
@@ -86,6 +90,16 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable
         return Attribute::make(
             set: fn (?string $value) => is_null($value) ? null : Str::lower(trim($value)),
         );
+    }
+
+    /**
+     * The user's bell notifications, newest first.
+     *
+     * @return MorphMany<DatabaseNotification, $this>
+     */
+    public function notifications(): MorphMany
+    {
+        return $this->morphMany(DatabaseNotification::class, 'notifiable')->latest();
     }
 
     public function portfolios()

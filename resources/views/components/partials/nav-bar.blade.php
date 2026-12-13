@@ -1,11 +1,18 @@
 <?php
 
+use App\Models\DatabaseNotification;
 use App\Support\VersionCheck;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Computed;
 use Livewire\Volt\Component;
 
 new class extends Component
 {
+    /**
+     * How many notifications the bell lists.
+     */
+    public const BELL_LIMIT = 10;
+
     // props
 
     /**
@@ -20,21 +27,46 @@ new class extends Component
     // methods
 
     /**
-     * Everything the bell should list for this user, newest concern first.
+     * The user's latest notifications, newest first.
      *
-     * @return Collection<int, array{icon: string, title: string, body: string, link: string}>
+     * @return Collection<int, DatabaseNotification>
      */
-    public function notifications(): Collection
+    #[Computed]
+    public function recentNotifications(): Collection
     {
-        return collect([
-            $this->updateNotification(),
-        ])->filter()->values();
+        return auth()->user()->notifications()->limit(self::BELL_LIMIT)->get();
+    }
+
+    #[Computed]
+    public function unreadCount(): int
+    {
+        return auth()->user()->unreadNotifications()->count() + ($this->updateNotification ? 1 : 0);
+    }
+
+    /**
+     * Mark a notification as read and follow its link, if it has one.
+     */
+    public function openNotification(string $notificationId): void
+    {
+        $notification = auth()->user()->notifications()->findOrFail($notificationId);
+
+        $notification->markAsRead();
+
+        if ($link = $notification->data['link'] ?? null) {
+            $this->redirect($link, navigate: true);
+        }
+    }
+
+    public function markAllAsRead(): void
+    {
+        auth()->user()->unreadNotifications()->update(['read_at' => now()]);
     }
 
     /**
      * @return array{icon: string, title: string, body: string, link: string}|null
      */
-    protected function updateNotification(): ?array
+    #[Computed]
+    public function updateNotification(): ?array
     {
         $versionCheck = app(VersionCheck::class);
 
@@ -97,10 +129,6 @@ new class extends Component
 
         <div class="flex flex-0 items-center gap-4">
 
-            @php
-                $notifications = $this->notifications();
-            @endphp
-
             <x-ui.dropdown id="notifications">
                 <x-slot:trigger>
                     <x-ui.button
@@ -108,33 +136,69 @@ new class extends Component
                         icon="o-bell"
                         class="btn-circle btn-ghost btn-sm relative"
                     >
-                        @if ($notifications->isNotEmpty())
-                            <span aria-label="{{ __('New notifications') }}" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-warning"></span>
+                        @if ($this->unreadCount > 0)
+                            <span
+                                aria-label="{{ trans_choice('{1} :count unread notification|[2,*] :count unread notifications', $this->unreadCount) }}"
+                                class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-warning text-warning-content text-[10px] font-semibold leading-4 text-center"
+                            >{{ $this->unreadCount > 9 ? '9+' : $this->unreadCount }}</span>
                         @endif
                     </x-ui.button>
                 </x-slot:trigger>
 
-                <div class="w-72 whitespace-normal">
-                    <div class="px-3 py-2 font-semibold">{{ __('Notifications') }}</div>
+                <div class="w-80 whitespace-normal">
+                    <div class="flex items-center justify-between px-3 py-2">
+                        <span class="font-semibold">{{ __('Notifications') }}</span>
 
-                    @forelse ($notifications as $notification)
+                        @if ($this->recentNotifications->whereNull('read_at')->isNotEmpty())
+                            <button type="button" wire:click="markAllAsRead" class="link link-hover text-xs">{{ __('Mark all read') }}</button>
+                        @endif
+                    </div>
+
+                    @if ($update = $this->updateNotification)
                         <li class="my-0.5">
                             <a
-                                href="{{ $notification['link'] }}"
+                                href="{{ $update['link'] }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class="flex items-start gap-3"
                             >
-                                <x-ui.icon :name="$notification['icon']" class="w-5 h-5 mt-0.5 shrink-0 text-warning" />
+                                <x-ui.icon :name="$update['icon']" class="w-5 h-5 mt-0.5 shrink-0 text-warning" />
                                 <span class="flex-1 min-w-0">
-                                    <span class="block font-medium">{{ $notification['title'] }}</span>
-                                    <span class="block text-xs text-base-content/60">{{ $notification['body'] }}</span>
+                                    <span class="block font-medium">{{ $update['title'] }}</span>
+                                    <span class="block text-xs text-base-content/60">{{ $update['body'] }}</span>
                                 </span>
                             </a>
                         </li>
-                    @empty
+                    @endif
+
+                    @foreach ($this->recentNotifications as $notification)
+                        <li class="my-0.5" wire:key="bell-{{ $notification->id }}">
+                            <button
+                                type="button"
+                                wire:click="openNotification('{{ $notification->id }}')"
+                                @class(['flex items-start gap-3 text-left', 'bg-base-200' => $notification->unread()])
+                            >
+                                <x-ui.icon :name="$notification->data['icon'] ?? 'o-bell'" @class(['w-5 h-5 mt-0.5 shrink-0', 'text-warning' => $notification->unread(), 'text-base-content/50' => $notification->read()]) />
+                                <span class="flex-1 min-w-0">
+                                    <span class="block font-medium">{{ $notification->data['title'] ?? '' }}</span>
+                                    <span class="block text-xs text-base-content/60">{{ $notification->data['body'] ?? '' }}</span>
+                                    <span class="block text-xs text-base-content/50 mt-0.5">{{ $notification->created_at->diffForHumans() }}</span>
+                                </span>
+                                @if ($notification->unread())
+                                    <span class="sr-only">{{ __('Unread') }}</span>
+                                    <span aria-hidden="true" class="w-2 h-2 mt-1.5 rounded-full bg-warning shrink-0"></span>
+                                @endif
+                            </button>
+                        </li>
+                    @endforeach
+
+                    @if (! $this->updateNotification && $this->recentNotifications->isEmpty())
                         <div class="px-3 py-6 text-center text-sm text-base-content/60">{{ __('No new notifications') }}</div>
-                    @endforelse
+                    @endif
+
+                    <li class="mt-1 border-t border-base-200 pt-1">
+                        <a href="{{ route('notifications.index') }}" wire:navigate class="justify-center text-sm">{{ __('View all notifications') }}</a>
+                    </li>
                 </div>
             </x-ui.dropdown>
 

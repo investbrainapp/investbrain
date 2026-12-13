@@ -25,7 +25,7 @@ class ImportSucceededNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', 'database'];
     }
 
     /**
@@ -43,12 +43,15 @@ class ImportSucceededNotification extends Notification implements ShouldQueue
     /**
      * Get the array representation of the notification.
      *
-     * @return array<string, mixed>
+     * @return array{title: string, body: string, icon: string, link: string|null}
      */
     public function toArray(object $notifiable): array
     {
         return [
-            //
+            'title' => __('Import finished'),
+            'body' => __('Your portfolios, transactions and daily changes are now available.'),
+            'icon' => 'o-arrow-down-tray',
+            'link' => route('import-export'),
         ];
     }
 }

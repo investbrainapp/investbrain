@@ -10,8 +10,10 @@ use App\Mcp\Tools\DeletePortfolioTool;
 use App\Mcp\Tools\DeleteTransactionTool;
 use App\Mcp\Tools\GetAuthenticatedUserTool;
 use App\Mcp\Tools\ListHoldingsTool;
+use App\Mcp\Tools\ListNotificationsTool;
 use App\Mcp\Tools\ListPortfoliosTool;
 use App\Mcp\Tools\ListTransactionsTool;
+use App\Mcp\Tools\MarkNotificationsReadTool;
 use App\Mcp\Tools\ShowHoldingTool;
 use App\Mcp\Tools\ShowMarketDataTool;
 use App\Mcp\Tools\ShowPortfolioTool;
@@ -27,7 +29,7 @@ use Laravel\Mcp\Server\Tool;
 
 #[Name('Investbrain Server')]
 #[Version('0.0.1')]
-#[Instructions('Manage Investbrain portfolios, transactions, and holdings, and look up market data. All tools operate on behalf of the authenticated user and only expose data they have access to.')]
+#[Instructions('Manage Investbrain portfolios, transactions, and holdings, look up market data, and read the notification bell. All tools operate on behalf of the authenticated user and only expose data they have access to.')]
 class InvestbrainServer extends Server
 {
     /**
@@ -55,6 +57,9 @@ class InvestbrainServer extends Server
         UpdateHoldingTool::class,
 
         ShowMarketDataTool::class,
+
+        ListNotificationsTool::class,
+        MarkNotificationsReadTool::class,
     ];
 
     protected array $tools = self::TOOLS;
