@@ -1,5 +1,6 @@
 <?php
 
+use App\Interfaces\MarketData\MarketDataInterface;
 use App\Models\Currency;
 use App\Models\MarketData;
 use App\Models\Portfolio;
@@ -8,6 +9,7 @@ use App\Rules\QuantityValidationRule;
 use App\Rules\SymbolValidationRule;
 use App\Traits\Toast;
 use App\Traits\WithTrimStrings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Volt\Component;
@@ -45,7 +47,7 @@ new class extends Component
     public string $currency;
 
     /**
-     * The symbol's last known price in the form's currency, used to warn when a per-share cost looks like a total.
+     * The symbol's price on the transaction date (or its latest price) in the form's currency, used to warn when a per-share cost looks like a total.
      */
     #[Locked]
     public ?float $marketPrice = null;
@@ -135,22 +137,66 @@ new class extends Component
         $this->refreshMarketPrice();
     }
 
-    /**
-     * Look up the stored price only, so typing a symbol never calls the market data provider.
-     */
+    public function updatedDate(): void
+    {
+        $this->refreshMarketPrice();
+    }
+
     private function refreshMarketPrice(): void
     {
+        $this->marketPrice = null;
+
         $marketData = isset($this->symbol) ? MarketData::find(strtoupper(trim($this->symbol))) : null;
 
-        if (empty($marketData?->market_value) || empty($marketData->currency) || empty($this->currency)) {
-            $this->marketPrice = null;
+        if (empty($marketData?->currency) || empty($this->currency)) {
+            return;
+        }
 
+        $transactionDate = $this->pastTransactionDate();
+        $price = ($transactionDate ? $this->closeOn($marketData->symbol, $transactionDate) : null) ?? $marketData->market_value;
+
+        if (empty($price)) {
             return;
         }
 
         $this->marketPrice = $marketData->currency === $this->currency
-            ? $marketData->market_value
-            : Currency::convert($marketData->market_value, $marketData->currency, $this->currency);
+            ? $price
+            : Currency::convert($price, $marketData->currency, $this->currency, $transactionDate);
+    }
+
+    /**
+     * The transaction date when it is a valid day before today, otherwise null so the latest price is used.
+     */
+    private function pastTransactionDate(): ?string
+    {
+        if (empty($this->date) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->date)) {
+            return null;
+        }
+
+        $isPastTradingDay = $this->date >= Transaction::EARLIEST_DATE && $this->date < now()->toDateString();
+
+        return $isPastTradingDay ? $this->date : null;
+    }
+
+    /**
+     * The symbol's close on the date, or on the last trading day before it, cached because past closes don't change.
+     */
+    private function closeOn(string $symbol, string $date): ?float
+    {
+        return cache()->remember("transaction-form-close:{$symbol}:{$date}", now()->addDay(), function () use ($symbol, $date) {
+            try {
+                $history = app(MarketDataInterface::class)->history($symbol, Carbon::parse($date)->subWeek(), Carbon::parse($date));
+            } catch (\Throwable) {
+                return null;
+            }
+
+            $lastClose = collect($history)
+                ->filter(fn ($ohlc, $day) => $day <= $date)
+                ->sortKeys()
+                ->last();
+
+            return $lastClose?->getClose() ?: null;
+        });
     }
 
     public function update()
@@ -221,7 +267,7 @@ new class extends Component
             ['id' => 'SELL', 'name' => 'Sell']
         ]" wire:model.live="transaction_type" />
         
-        <x-ui.datetime label="{{ __('Transaction Date') }}" wire:model="date" min="{{ \App\Models\Transaction::EARLIEST_DATE }}" required />
+        <x-ui.datetime label="{{ __('Transaction Date') }}" wire:model.live.debounce.500ms="date" min="{{ \App\Models\Transaction::EARLIEST_DATE }}" required />
         
         <x-ui.input label="{{ __('Quantity') }}" type="number" step="any" wire:model="quantity" required />
         

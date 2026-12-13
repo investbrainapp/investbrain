@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Interfaces\MarketData\MarketDataInterface;
+use App\Interfaces\MarketData\Types\Ohlc;
 use App\Models\Holding;
 use App\Models\MarketData;
 use App\Models\Portfolio;
@@ -249,6 +251,51 @@ class TransactionsTest extends TestCase
             ->assertSet('marketPrice', null);
 
         $this->assertNull(MarketData::find('NOTSTORED'));
+    }
+
+    public function test_transaction_form_compares_against_the_close_on_the_transaction_date(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD', 'market_value' => 230.19]);
+
+        $this->mock(MarketDataInterface::class)
+            ->shouldReceive('history')
+            ->once()
+            ->andReturn(collect([
+                '2024-03-07' => new Ohlc(['symbol' => 'AAPL', 'date' => '2024-03-07', 'close' => 169.00]),
+                '2024-03-08' => new Ohlc(['symbol' => 'AAPL', 'date' => '2024-03-08', 'close' => 170.73]),
+                '2024-03-11' => new Ohlc(['symbol' => 'AAPL', 'date' => '2024-03-11', 'close' => 172.75]),
+            ]));
+
+        // a Sunday uses the Friday before it
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('currency', 'USD')
+            ->set('symbol', 'AAPL')
+            ->assertSet('marketPrice', 230.19)
+            ->set('date', '2024-03-10')
+            ->assertSet('marketPrice', 170.73)
+            ->set('date', now()->toDateString())
+            ->assertSet('marketPrice', 230.19);
+    }
+
+    public function test_transaction_form_falls_back_to_the_latest_price_when_history_fails(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD', 'market_value' => 230.19]);
+
+        $this->mock(MarketDataInterface::class)
+            ->shouldReceive('history')
+            ->andThrow(new \Exception('Could not get market data'));
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('currency', 'USD')
+            ->set('symbol', 'AAPL')
+            ->set('date', '2024-03-10')
+            ->assertSet('marketPrice', 230.19);
     }
 
     public function test_transaction_form_rejects_symbols_the_import_would_reject(): void
