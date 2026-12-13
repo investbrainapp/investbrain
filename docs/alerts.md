@@ -42,6 +42,6 @@ A webhook posts the alert as JSON to a URL you choose, such as a Discord, Slack,
 }
 ```
 
-`event` is `price.triggered` or `portfolio.triggered`. Requests time out after 5 seconds and are retried twice. A webhook that fails doesn't stop the bell or the email.
+`event` is `price.triggered` or `portfolio.triggered`. Requests time out after 5 seconds and are retried twice. Redirects aren't followed, so use the final address; a redirect counts as a failed delivery. A webhook that fails doesn't stop the bell or the email.
 
 Webhooks to private network addresses are allowed by default, so self-hosters can reach services on their own network. To refuse them, set `ALERT_WEBHOOKS_BLOCK_PRIVATE=true`.

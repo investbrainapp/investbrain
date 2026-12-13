@@ -555,5 +555,6 @@
     "Create alert": "Create alert",
     "Alerts": "Alerts",
     "New alert": "New alert",
-    "Add alert": "Add alert"
+    "Add alert": "Add alert",
+    "Too many requests. Try again in a minute.": "Too many requests. Try again in a minute."
 }

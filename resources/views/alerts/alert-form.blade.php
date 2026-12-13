@@ -12,6 +12,7 @@ use App\Rules\WebhookUrl;
 use App\Traits\Toast;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Number;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -150,6 +151,12 @@ new class extends Component
     public function sendTestWebhook(): void
     {
         $this->validate(['webhook_url' => ['required', 'string', 'max:2048', new WebhookUrl]]);
+
+        if (! RateLimiter::attempt('alert-webhook-test:'.auth()->id(), 5, fn () => true)) {
+            $this->error(__('Too many requests. Try again in a minute.'));
+
+            return;
+        }
 
         $sent = WebhookChannel::post($this->webhook_url, [
             'event' => 'test',

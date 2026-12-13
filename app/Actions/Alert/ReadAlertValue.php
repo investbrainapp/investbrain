@@ -7,7 +7,9 @@ namespace App\Actions\Alert;
 use App\Models\Alert;
 use App\Models\DailyChange;
 use App\Models\MarketData;
+use App\Models\Portfolio;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class ReadAlertValue
 {
@@ -31,6 +33,11 @@ class ReadAlertValue
 
     protected function portfolioValue(Alert $alert): ?float
     {
+        // the daily change query doesn't check access itself, and the portfolio can come from the browser
+        if ($alert->portfolio_id && ! Gate::forUser($alert->user)->allows('readOnly', Portfolio::find($alert->portfolio_id))) {
+            return null;
+        }
+
         $query = DailyChange::query()
             ->where('daily_change.date', '>=', now()->subDays(self::DAYS_TO_READ)->startOfDay());
 
