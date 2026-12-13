@@ -28,7 +28,7 @@ class NotificationsTest extends TestCase
             ->assertSee('Import failed')
             ->assertSee('The file has no Transactions sheet.')
             ->assertSee('2 unread notifications')
-            ->assertDontSee('No new notifications');
+            ->assertDontSee('No notifications yet');
     }
 
     public function test_the_bell_only_shows_the_users_own_notifications(): void
@@ -37,7 +37,7 @@ class NotificationsTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->get(route('dashboard'))
-            ->assertSee('No new notifications')
+            ->assertSee('No notifications yet')
             ->assertDontSee('Someone else\'s import failed.');
     }
 
