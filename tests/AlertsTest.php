@@ -428,6 +428,24 @@ class AlertsTest extends TestCase
             ->assertDontSee('No alerts yet');
     }
 
+    public function test_the_alerts_table_asks_before_deleting_an_alert(): void
+    {
+        $alert = Alert::factory()->for($this->user)->create();
+
+        $table = Livewire::test(AlertsTable::class)
+            ->callTableAction('delete', $alert)
+            ->assertSet('confirmingAlertDeletion', true)
+            ->assertSet('deletingAlertId', $alert->id);
+
+        $this->assertModelExists($alert);
+
+        $table->call('deleteAlert')
+            ->assertSet('confirmingAlertDeletion', false)
+            ->assertSet('deletingAlertId', null);
+
+        $this->assertModelMissing($alert);
+    }
+
     public function test_the_alerts_table_filters_by_where_alerts_are_delivered(): void
     {
         $bellOnly = Alert::factory()->for($this->user)->create();
