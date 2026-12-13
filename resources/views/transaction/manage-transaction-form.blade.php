@@ -148,7 +148,10 @@ new class extends Component
 
         $marketData = isset($this->symbol) ? MarketData::find(strtoupper(trim($this->symbol))) : null;
 
-        if (empty($marketData?->currency) || empty($this->currency)) {
+        // the currency isn't validated until save, so only convert into one the form offers
+        $isOfferedCurrency = $this->currencies->pluck('currency')->contains($this->currency);
+
+        if (empty($marketData?->currency) || ! $isOfferedCurrency) {
             return;
         }
 

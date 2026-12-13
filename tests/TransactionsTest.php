@@ -298,6 +298,19 @@ class TransactionsTest extends TestCase
             ->assertSet('marketPrice', 230.19);
     }
 
+    public function test_transaction_form_ignores_a_currency_it_does_not_offer(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD', 'market_value' => 230.19]);
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('symbol', 'AAPL')
+            ->set('currency', 'NOTACURRENCY')
+            ->assertSet('marketPrice', null);
+    }
+
     public function test_transaction_form_rejects_symbols_the_import_would_reject(): void
     {
         $this->actingAs(User::factory()->create());
