@@ -23,6 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -32,6 +33,14 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
     use InteractsWithSchemas;
     use InteractsWithTable;
     use Toast;
+
+    /**
+     * The alert waiting on the delete confirmation.
+     */
+    #[Locked]
+    public ?string $deletingAlertId = null;
+
+    public bool $confirmingAlertDeletion = false;
 
     public function makeFilamentTranslatableContentDriver(): ?TranslatableContentDriver
     {
@@ -141,10 +150,10 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
                     ->icon('heroicon-o-trash')
                     ->iconButton()
                     ->color('danger')
-                    ->requiresConfirmation()
-                    ->modalHeading(__('Delete alert'))
-                    ->modalDescription(__('This alert and its history will be deleted. This can\'t be undone.'))
-                    ->action(fn (Alert $record) => app(DeleteAlert::class)->handle($record)),
+                    ->action(function (Alert $record): void {
+                        $this->deletingAlertId = $record->id;
+                        $this->confirmingAlertDeletion = true;
+                    }),
             ])
             // the table opens on alerts that are on, so a user whose alerts are all off still has some
             ->emptyStateHeading(fn (): string => $this->hasAnyAlerts() ? __('No alerts match these filters') : __('No alerts yet'))
@@ -153,6 +162,18 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
                 : __('Create an alert to hear about it when a price or portfolio crosses a line.'))
             ->paginated([25, 50, 100])
             ->stackedOnMobile();
+    }
+
+    public function deleteAlert(DeleteAlert $deleteAlert): void
+    {
+        $alert = Alert::find($this->deletingAlertId);
+
+        if ($alert) {
+            $deleteAlert->handle($alert);
+        }
+
+        $this->deletingAlertId = null;
+        $this->confirmingAlertDeletion = false;
     }
 
     protected function hasAnyAlerts(): bool
@@ -165,6 +186,26 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
         return <<<'HTML'
         <div>
             {{ $this->table }}
+
+            <x-ui.confirmation-modal key="confirm-alert-deletion-modal" wire:model.live="confirmingAlertDeletion">
+                <x-slot name="title">
+                    {{ __('Delete alert') }}
+                </x-slot>
+
+                <x-slot name="content">
+                    {{ __('This alert and its history will be deleted. This can\'t be undone.') }}
+                </x-slot>
+
+                <x-slot name="footer">
+                    <x-ui.button class="btn-outline" wire:click="$toggle('confirmingAlertDeletion')" wire:loading.attr="disabled">
+                        {{ __('Cancel') }}
+                    </x-ui.button>
+
+                    <x-ui.button class="ms-3 btn-error text-white" wire:click="deleteAlert" wire:loading.attr="disabled">
+                        {{ __('Delete alert') }}
+                    </x-ui.button>
+                </x-slot>
+            </x-ui.confirmation-modal>
         </div>
         HTML;
     }
