@@ -586,5 +586,6 @@
     ":amount total": ":amount en total",
     "Cost basis entry": "Forma de ingresar el costo base",
     "That's more than 20% above the current price. Did you enter the total cost?": "Es más de un 20% por encima del precio actual. ¿Ingresaste el costo total?",
-    "Use total": "Usar total"
+    "Use total": "Usar total",
+    "Summary": "Resumen"
 }
