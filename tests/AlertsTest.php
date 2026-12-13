@@ -10,6 +10,7 @@ use App\Actions\Alert\EvaluateAlert;
 use App\Actions\Alert\ReadAlertValue;
 use App\Actions\Alert\UpdateAlert;
 use App\Jobs\EvaluatePortfolioAlertsJob;
+use App\Livewire\Tables\AlertsTable;
 use App\Models\Alert;
 use App\Models\MarketData;
 use App\Models\Portfolio;
@@ -378,6 +379,45 @@ class AlertsTest extends TestCase
             ->assertSeeLivewire('alert-form')
             ->assertSee('NVDA rises above $150.00')
             ->assertDontSee('MSFT');
+    }
+
+    public function test_alert_settings_are_stored_in_options(): void
+    {
+        $alert = Alert::factory()->for($this->user)->create([
+            'direction' => Alert::DIRECTION_ABOVE,
+            'threshold' => '150.5',
+            'notify_email' => 1,
+            'webhook_url' => 'https://hooks.example.com/alerts',
+        ]);
+
+        $this->assertSame(
+            ['direction' => 'above', 'threshold' => 150.5, 'repeat' => 'every_crossing', 'notify_email' => true, 'webhook_url' => 'https://hooks.example.com/alerts'],
+            $alert->fresh()->options,
+        );
+
+        $alert->update(['webhook_url' => null, 'notify_email' => false]);
+        $alert = $alert->fresh();
+
+        $this->assertArrayNotHasKey('webhook_url', $alert->options);
+        $this->assertNull($alert->webhook_url);
+        $this->assertFalse($alert->notify_email);
+        $this->assertSame(150.5, $alert->threshold);
+        $this->assertFalse($alert->ai_message);
+    }
+
+    public function test_the_alerts_table_filters_by_where_alerts_are_delivered(): void
+    {
+        $bellOnly = Alert::factory()->for($this->user)->create();
+        $email = Alert::factory()->for($this->user)->create(['notify_email' => true]);
+        $webhook = Alert::factory()->for($this->user)->create(['webhook_url' => 'https://hooks.example.com/alerts']);
+
+        Livewire::test(AlertsTable::class)
+            ->filterTable('delivers_to', 'email')
+            ->assertCanSeeTableRecords([$email])
+            ->assertCanNotSeeTableRecords([$bellOnly, $webhook])
+            ->filterTable('delivers_to', 'webhook')
+            ->assertCanSeeTableRecords([$webhook])
+            ->assertCanNotSeeTableRecords([$bellOnly, $email]);
     }
 
     public function test_the_alert_form_creates_an_alert(): void
