@@ -233,6 +233,24 @@ class TransactionsTest extends TestCase
         $this->assertEqualsWithDelta(120, $transaction->fresh()->cost_basis, 0.000001);
     }
 
+    public function test_transaction_form_knows_the_stored_market_price_to_warn_about_totals(): void
+    {
+        Artisan::call('db:seed', ['--class' => CurrencySeeder::class, '--force' => true]);
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        MarketData::create(['symbol' => 'AAPL', 'currency' => 'USD', 'market_value' => 230.19]);
+
+        Livewire::test('manage-transaction-form', ['portfolio' => $portfolio])
+            ->set('currency', 'USD')
+            ->assertSet('marketPrice', null)
+            ->set('symbol', 'aapl')
+            ->assertSet('marketPrice', 230.19)
+            ->set('symbol', 'NOTSTORED')
+            ->assertSet('marketPrice', null);
+
+        $this->assertNull(MarketData::find('NOTSTORED'));
+    }
+
     public function test_transaction_form_rejects_symbols_the_import_would_reject(): void
     {
         $this->actingAs(User::factory()->create());

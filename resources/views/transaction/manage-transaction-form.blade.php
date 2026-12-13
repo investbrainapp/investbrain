@@ -9,6 +9,7 @@ use App\Rules\SymbolValidationRule;
 use App\Traits\Toast;
 use App\Traits\WithTrimStrings;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
 use Livewire\Volt\Component;
 
 new class extends Component
@@ -42,6 +43,12 @@ new class extends Component
     public Collection $currencies;
 
     public string $currency;
+
+    /**
+     * The symbol's last known price in the form's currency, used to warn when a per-share cost looks like a total.
+     */
+    #[Locked]
+    public ?float $marketPrice = null;
 
     // methods
     public function rules()
@@ -114,6 +121,36 @@ new class extends Component
             $this->portfolio_id = isset($this->portfolio) ? $this->portfolio->id : '';
             $this->date = now()->toDateString();
         }
+
+        $this->refreshMarketPrice();
+    }
+
+    public function updatedSymbol(): void
+    {
+        $this->refreshMarketPrice();
+    }
+
+    public function updatedCurrency(): void
+    {
+        $this->refreshMarketPrice();
+    }
+
+    /**
+     * Look up the stored price only, so typing a symbol never calls the market data provider.
+     */
+    private function refreshMarketPrice(): void
+    {
+        $marketData = isset($this->symbol) ? MarketData::find(strtoupper(trim($this->symbol))) : null;
+
+        if (empty($marketData?->market_value) || empty($marketData->currency) || empty($this->currency)) {
+            $this->marketPrice = null;
+
+            return;
+        }
+
+        $this->marketPrice = $marketData->currency === $this->currency
+            ? $marketData->market_value
+            : Currency::convert($marketData->market_value, $marketData->currency, $this->currency);
     }
 
     public function update()
@@ -177,7 +214,7 @@ new class extends Component
             />
         @endif
 
-        <x-ui.input label="{{ __('Symbol') }}" wire:model="symbol" required />
+        <x-ui.input label="{{ __('Symbol') }}" wire:model.live.blur="symbol" required />
 
         <x-ui.select label="{{ __('Transaction Type') }}" :options="[
             ['id' => 'BUY', 'name' => 'Buy'], 
@@ -210,40 +247,77 @@ new class extends Component
                 </x-slot:prepend>
             </x-ui.input>
         @else
-            <x-ui.input
-                label="{{ $cost_basis_type === 'total' ? __('Total Cost Basis') : __('Cost Basis Per Share') }}"
-                wire:model.number="cost_basis"
-                required
-                type="number"
-                step="any"
+            <div
+                x-data="{
+                    type: $wire.entangle('cost_basis_type'),
+                    money(amount) {
+                        try {
+                            return new Intl.NumberFormat(document.documentElement.lang || undefined, { style: 'currency', currency: $wire.currency }).format(amount);
+                        } catch (e) {
+                            return amount.toFixed(2);
+                        }
+                    },
+                    get amount() { return parseFloat($wire.cost_basis) || 0 },
+                    get shares() { return parseFloat($wire.quantity) || 0 },
+                    get otherValue() {
+                        if (! this.amount || ! this.shares) return '';
+                        return this.type === 'total'
+                            ? @js(__(':amount per share')).replace(':amount', this.money(this.amount / this.shares))
+                            : @js(__(':amount total')).replace(':amount', this.money(this.amount * this.shares));
+                    },
+                    get looksLikeTotal() {
+                        return this.type === 'per_share' && $wire.marketPrice > 0 && this.amount > $wire.marketPrice * 1.2;
+                    },
+                }"
             >
-                <x-slot:prepend>
+                <div class="flex items-center justify-between">
+                    <label for="cost_basis" class="pt-0 label label-text font-semibold">
+                        <span>
+                            <span x-text="type === 'total' ? @js(__('Total Cost Basis')) : @js(__('Cost Basis Per Share'))">{{ $cost_basis_type === 'total' ? __('Total Cost Basis') : __('Cost Basis Per Share') }}</span>
+                            <span class="text-error">*</span>
+                        </span>
+                    </label>
 
-                    <x-ui.select 
-                        class="rounded-e-none border-e-0 bg-base-200"
-                        icon="o-banknotes"
-                        :options="$currencies"
-                        option-value="currency"
-                        option-label="currency"
-                        wire:model="currency"
-                        id="currency"
-                    />
-                </x-slot:prepend>
+                    <div class="join" role="group" aria-label="{{ __('Cost basis entry') }}">
+                        @foreach (['per_share' => __('Per Share'), 'total' => __('Total')] as $value => $name)
+                            <button
+                                type="button"
+                                class="join-item btn btn-xs font-normal"
+                                x-bind:class="type === @js($value) ? 'btn-active' : 'btn-ghost text-base-content/60'"
+                                x-bind:aria-pressed="type === @js($value)"
+                                x-on:click="type = @js($value)"
+                            >{{ $name }}</button>
+                        @endforeach
+                    </div>
+                </div>
 
-                <x-slot:append>
-                    <x-ui.select
-                        class="rounded-s-none border-s-0 bg-base-200"
-                        :options="[
-                            ['id' => 'per_share', 'name' => __('Per Share')],
-                            ['id' => 'total', 'name' => __('Total')],
-                        ]"
-                        option-value="id"
-                        option-label="name"
-                        wire:model.live="cost_basis_type"
-                        id="cost-basis-type"
-                    />
-                </x-slot:append>
-            </x-ui.input>
+                <x-ui.input
+                    wire:model.number="cost_basis"
+                    required
+                    type="number"
+                    step="any"
+                >
+                    <x-slot:prepend>
+
+                        <x-ui.select
+                            class="rounded-e-none border-e-0 bg-base-200"
+                            icon="o-banknotes"
+                            :options="$currencies"
+                            option-value="currency"
+                            option-label="currency"
+                            wire:model.live="currency"
+                            id="currency"
+                        />
+                    </x-slot:prepend>
+                </x-ui.input>
+
+                <div class="text-xs text-gray-400 pt-1" x-show="otherValue" x-text="otherValue"></div>
+
+                <div x-show="looksLikeTotal" x-cloak class="alert alert-warning alert-soft rounded-md mt-2 py-2 text-xs">
+                    <span>{{ __('That\'s more than 20% above the current price. Did you enter the total cost?') }}</span>
+                    <button type="button" class="btn btn-xs" x-on:click="type = 'total'">{{ __('Use total') }}</button>
+                </div>
+            </div>
         @endif
 
         <x-slot:actions>
