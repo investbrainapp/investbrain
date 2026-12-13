@@ -52,7 +52,7 @@ class EvaluateAiWatches extends Command
 
         Alert::enabled()
             ->ofType(Alert::TYPE_AI_WATCH)
-            ->whereIn('check_frequency', $frequencies)
+            ->whereIn('options->check_frequency', $frequencies)
             ->each(function (Alert $alert) use (&$count) {
                 EvaluateAiWatchJob::dispatch($alert);
                 $count++;
