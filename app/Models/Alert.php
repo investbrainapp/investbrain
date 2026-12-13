@@ -398,11 +398,11 @@ class Alert extends Model
     }
 
     /**
-     * Where the alert is delivered, e.g. "Bell, email, webhook".
+     * Where the alert is delivered, e.g. "In-app notification, email, webhook".
      */
     public function deliveryLabel(): string
     {
-        $channels = [__('Bell')];
+        $channels = [__('In-app notification')];
 
         if ($this->notify_email) {
             $channels[] = mb_strtolower(__('Email'));
