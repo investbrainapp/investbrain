@@ -541,7 +541,7 @@ new class extends Component
         <fieldset class="space-y-3">
             <legend class="text-xs font-semibold uppercase tracking-wide text-base-content/60 mb-2">{{ __('3 · Then') }}</legend>
 
-            <x-ui.toggle label="{{ __('Show in the notification bell') }}" checked disabled right hint="{{ __('Always on') }}" />
+            <x-ui.toggle label="{{ __('Show in-app notification') }}" checked disabled right />
 
             @if (Ai::enabled() && $type !== Alert::TYPE_AI_WATCH)
                 <x-ui.toggle label="{{ __('Have AI write the message') }}" wire:model.live="ai_message" right hint="{{ __('Replaces the standard message with one that adds context, like your position and average cost.') }}" />
