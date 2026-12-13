@@ -344,7 +344,7 @@ new class extends Component
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-xs text-base-content/60">{{ __('Use:') }}</span>
                         @foreach ($this->priceSuggestions as $suggestion)
-                            <button type="button" wire:click="useThreshold({{ $suggestion['value'] }})" class="btn btn-xs btn-outline rounded-full font-normal">
+                            <button type="button" wire:click="useThreshold({{ $suggestion['value'] }})" class="btn btn-xs btn-outline btn-secondary rounded-full font-normal">
                                 {{ $suggestion['label'] }}
                             </button>
                         @endforeach
