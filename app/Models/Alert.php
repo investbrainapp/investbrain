@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Closure;
 use Database\Factories\AlertFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +21,19 @@ use Illuminate\Support\Number;
  * Alerts fire on the crossing, never while the value stays past the line. An alert starts by
  * recording which side of the line the value is on, so one created while the value is already
  * past the line waits for the next crossing.
+ *
+ * The settings a user picks in the form (direction, threshold, prompt, check frequency, repeat and
+ * delivery) are stored together in the `options` JSON column and read and written as ordinary
+ * attributes, such as `$alert->threshold`.
+ *
+ * @property string|null $direction
+ * @property float|null $threshold
+ * @property string|null $prompt
+ * @property string|null $check_frequency
+ * @property string $repeat
+ * @property bool $notify_email
+ * @property string|null $webhook_url
+ * @property bool $ai_message
  */
 class Alert extends Model
 {
@@ -110,9 +125,7 @@ class Alert extends Model
     protected function casts(): array
     {
         return [
-            'threshold' => 'float',
-            'notify_email' => 'boolean',
-            'ai_message' => 'boolean',
+            'options' => 'array',
             'enabled' => 'boolean',
             'armed' => 'boolean',
             'was_past' => 'boolean',
@@ -120,6 +133,78 @@ class Alert extends Model
             'last_checked_at' => 'datetime',
             'last_fired_at' => 'datetime',
         ];
+    }
+
+    protected function direction(): Attribute
+    {
+        return $this->option('direction');
+    }
+
+    protected function threshold(): Attribute
+    {
+        return $this->option('threshold', fn (mixed $value): float => (float) $value);
+    }
+
+    protected function prompt(): Attribute
+    {
+        return $this->option('prompt');
+    }
+
+    protected function checkFrequency(): Attribute
+    {
+        return $this->option('check_frequency');
+    }
+
+    protected function repeat(): Attribute
+    {
+        return $this->option('repeat', default: self::REPEAT_EVERY_CROSSING);
+    }
+
+    protected function notifyEmail(): Attribute
+    {
+        return $this->option('notify_email', fn (mixed $value): bool => (bool) $value, default: false);
+    }
+
+    protected function webhookUrl(): Attribute
+    {
+        return $this->option('webhook_url');
+    }
+
+    protected function aiMessage(): Attribute
+    {
+        return $this->option('ai_message', fn (mixed $value): bool => (bool) $value, default: false);
+    }
+
+    /**
+     * An attribute stored as a key of the `options` column. A null value removes the key, so a missing
+     * setting reads as SQL NULL in JSON queries on every database.
+     */
+    private function option(string $key, ?Closure $cast = null, mixed $default = null): Attribute
+    {
+        $readOptions = fn (array $attributes): array => json_decode($attributes['options'] ?? '', true) ?: [];
+
+        return Attribute::make(
+            get: function (mixed $value, array $attributes) use ($key, $cast, $default, $readOptions): mixed {
+                $stored = $readOptions($attributes)[$key] ?? null;
+
+                if ($stored === null) {
+                    return $default;
+                }
+
+                return $cast ? $cast($stored) : $stored;
+            },
+            set: function (mixed $value, array $attributes) use ($key, $cast, $readOptions): array {
+                $options = $readOptions($attributes);
+
+                if ($value === null || $value === '') {
+                    unset($options[$key]);
+                } else {
+                    $options[$key] = $cast ? $cast($value) : $value;
+                }
+
+                return ['options' => $options ? json_encode($options) : null];
+            },
+        )->withoutObjectCaching();
     }
 
     public function user(): BelongsTo

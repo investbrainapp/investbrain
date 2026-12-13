@@ -77,8 +77,8 @@ class AlertsTable extends Component implements HasActions, HasSchemas, HasTable
                         'webhook' => __('Webhook'),
                     ])
                     ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
-                        'email' => $query->where('notify_email', true),
-                        'webhook' => $query->whereNotNull('webhook_url'),
+                        'email' => $query->where('options->notify_email', true),
+                        'webhook' => $query->whereNotNull('options->webhook_url'),
                         default => $query,
                     }),
             ])

@@ -429,7 +429,7 @@ new class extends Component
                     />
 
                     <x-ui.input
-                        label="{{ $this->marketData?->currency ? __('Level (:currency)', ['currency' => $this->marketData->currency]) : __('Level') }}"
+                        label="{{ $this->marketData?->currency ? __('Amount (:currency)', ['currency' => $this->marketData->currency]) : __('Amount') }}"
                         wire:model.live.debounce.500ms="threshold"
                         type="number"
                         step="any"

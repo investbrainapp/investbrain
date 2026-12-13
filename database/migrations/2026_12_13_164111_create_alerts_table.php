@@ -20,14 +20,7 @@ return new class extends Migration
             $table->string('symbol')->nullable();
             $table->foreignUuid('portfolio_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('metric');
-            $table->string('direction')->nullable();
-            $table->double('threshold')->nullable();
-            $table->text('prompt')->nullable();
-            $table->string('check_frequency')->nullable();
-            $table->string('repeat')->default('every_crossing');
-            $table->boolean('notify_email')->default(false);
-            $table->string('webhook_url', 2048)->nullable();
-            $table->boolean('ai_message')->default(false);
+            $table->json('options')->nullable();
             $table->boolean('enabled')->default(true);
             $table->string('off_reason')->nullable();
             $table->boolean('armed')->default(true);
