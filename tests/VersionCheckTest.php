@@ -27,7 +27,7 @@ class VersionCheckTest extends TestCase
 
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('dashboard'))
-            ->assertSeeInOrder(['Notifications', 'No new notifications'])
+            ->assertSeeInOrder(['Notifications', 'Nothing but dust and cobwebs.'])
             ->assertDontSee('Update available');
     }
 
@@ -39,7 +39,7 @@ class VersionCheckTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('dashboard'))
             ->assertSeeInOrder([VersionCheck::RELEASES_URL, 'Update available', 'Investbrain 1.10.0 is now available. You are 2 versions behind.'], false)
-            ->assertDontSee('No new notifications');
+            ->assertDontSee('Nothing but dust and cobwebs.');
     }
 
     public function test_no_lookup_happens_when_the_version_is_unknown(): void
@@ -49,7 +49,7 @@ class VersionCheckTest extends TestCase
 
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('dashboard'))
-            ->assertSee('No new notifications')
+            ->assertSee('Nothing but dust and cobwebs.')
             ->assertDontSee('Update available');
 
         Http::assertNothingSent();
@@ -62,7 +62,7 @@ class VersionCheckTest extends TestCase
 
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('dashboard'))
-            ->assertSee('No new notifications')
+            ->assertSee('Nothing but dust and cobwebs.')
             ->assertDontSee('Update available');
 
         Http::assertNothingSent();
@@ -75,7 +75,7 @@ class VersionCheckTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->get(route('dashboard'))
-            ->assertSeeInOrder(['Notifications', 'No new notifications'])
+            ->assertSeeInOrder(['Notifications', 'Nothing but dust and cobwebs.'])
             ->assertDontSee('Update available');
 
         Http::assertNothingSent();
