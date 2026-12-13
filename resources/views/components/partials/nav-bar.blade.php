@@ -87,7 +87,8 @@ new class extends Component
 
 }; ?>
 
-<nav class="z-10 p-5 ml-0 md:ml-68 md:border-0 border-b border-zinc-200 dark:border-zinc-800">
+{{-- poll so new notifications reach the bell without a page load --}}
+<nav wire:poll.60s class="z-10 p-5 ml-0 md:ml-68 md:border-0 border-b border-zinc-200 dark:border-zinc-800">
     
     <div class="flex flex-wrap justify-between items-center">
 
