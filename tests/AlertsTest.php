@@ -16,6 +16,7 @@ use App\Models\Portfolio;
 use App\Models\User;
 use App\Notifications\AlertTriggeredNotification;
 use App\Notifications\Channels\WebhookChannel;
+use App\Rules\WebhookUrl;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -36,6 +37,13 @@ class AlertsTest extends TestCase
         parent::setUp();
 
         $this->actingAs($this->user = User::factory()->create());
+    }
+
+    protected function tearDown(): void
+    {
+        WebhookUrl::resolveUsing(null);
+
+        parent::tearDown();
     }
 
     protected function setPrice(string $symbol, float $price): void
@@ -309,6 +317,54 @@ class AlertsTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(CreateAlert::class)->handle($data);
+    }
+
+    public function test_a_webhook_redirect_is_not_followed_or_counted_as_delivered(): void
+    {
+        $options = null;
+        Http::fake(function ($request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response('', 302, ['Location' => 'http://169.254.169.254/latest/meta-data/']);
+        });
+
+        $this->assertFalse(WebhookChannel::post('https://hooks.example.com/alerts', ['event' => 'test']));
+        $this->assertFalse($options['allow_redirects']);
+        Http::assertSentCount(1);
+    }
+
+    public function test_a_blocked_private_webhook_connects_only_to_the_checked_address(): void
+    {
+        config(['investbrain.alerts.block_private_webhooks' => true]);
+        WebhookUrl::resolveUsing(fn (string $host) => $host === 'rebind.example.com' ? ['10.0.0.5'] : ['93.184.216.34']);
+        $options = null;
+        Http::fake(function ($request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response();
+        });
+
+        $this->assertTrue(WebhookChannel::post('https://hooks.example.com/alerts', ['event' => 'test']));
+        $this->assertSame(['hooks.example.com:443:93.184.216.34'], $options['curl'][CURLOPT_RESOLVE]);
+
+        // a host that resolves to a private address is refused before any request
+        $this->assertFalse(WebhookChannel::post('https://rebind.example.com/alerts', ['event' => 'test']));
+        Http::assertSentCount(1);
+    }
+
+    public function test_the_alert_form_does_not_show_figures_for_a_portfolio_the_user_cannot_see(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        $portfolio->daily_change()->create(['date' => now(), 'total_market_value' => 123456.78]);
+        $this->actingAs($this->user);
+
+        Livewire::test('alert-form')
+            ->call('setType', Alert::TYPE_PORTFOLIO)
+            ->set('portfolio_id', $portfolio->id)
+            ->set('metric', Alert::METRIC_MARKET_VALUE)
+            ->assertDontSee('123,456.78')
+            ->assertSee('Checked after each daily close.');
     }
 
     public function test_the_alerts_page_lists_the_users_alerts(): void

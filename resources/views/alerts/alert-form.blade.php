@@ -210,6 +210,12 @@ new class extends Component
     {
         $this->validate(['webhook_url' => ['required', 'string', 'max:2048', new WebhookUrl]]);
 
+        if (! RateLimiter::attempt('alert-webhook-test:'.auth()->id(), 5, fn () => true)) {
+            $this->error(__('Too many requests. Try again in a minute.'));
+
+            return;
+        }
+
         $sent = WebhookChannel::post($this->webhook_url, [
             'event' => 'test',
             'title' => __('Test alert from :app', ['app' => config('app.name')]),
