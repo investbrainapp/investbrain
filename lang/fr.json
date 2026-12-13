@@ -465,7 +465,7 @@
     "{1} :count unread notification|[2,*] :count unread notifications": "{1} :count notification non lue|[2,*] :count notifications non lues",
     "Mark all read": "Tout marquer comme lu",
     "Unread": "Non lu",
-    "No notifications yet": "Aucune notification pour le moment",
+    "Nothing but dust and cobwebs.": "Rien que de la poussière et des toiles d'araignée.",
     "View all notifications": "Voir toutes les notifications",
     "Per Share": "Par action",
     "Total": "Total",

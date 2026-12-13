@@ -193,7 +193,7 @@ new class extends Component
                     @endforeach
 
                     @if (! $this->updateNotification && $this->recentNotifications->isEmpty())
-                        <div class="px-3 py-6 text-center text-sm text-base-content/60">{{ __('No notifications yet') }}</div>
+                        <div class="px-3 py-6 text-center text-sm text-base-content/60">{{ __('Nothing but dust and cobwebs.') }}</div>
                     @endif
 
                     <li class="mt-1 border-t border-base-200 pt-1">
