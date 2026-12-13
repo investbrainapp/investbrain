@@ -39,6 +39,18 @@ return new class extends Migration
 
             $table->index(['type', 'enabled', 'symbol']);
         });
+
+        Schema::create('alert_firings', function (Blueprint $table) {
+            $table->id();
+            $table->foreignUuid('alert_id')->constrained()->cascadeOnDelete();
+            $table->double('value')->nullable();
+            $table->string('title');
+            $table->text('message');
+            $table->boolean('written_by_ai')->default(false);
+            $table->timestamp('fired_at');
+
+            $table->index(['alert_id', 'fired_at']);
+        });
     }
 
     /**
@@ -46,6 +58,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('alert_firings');
         Schema::dropIfExists('alerts');
     }
 };
