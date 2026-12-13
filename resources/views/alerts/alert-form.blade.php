@@ -265,7 +265,7 @@ new class extends Component
     {
         $draft = $this->draft();
 
-        $channels = [__('notify me in the bell')];
+        $channels = [__('notify me in the app')];
 
         if ($this->notify_email) {
             $channels[] = __('by email');
