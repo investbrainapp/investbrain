@@ -242,7 +242,7 @@ Press `Cmd+K` (Mac) or `Ctrl+K` (Windows and Linux) anywhere in the app, or clic
 
 ## Notifications
 
-The bell in the top bar lists your latest notifications, such as the result of an [import](import-export.md#importing-into-investbrain), with a count of the ones you haven't read. Admins of a self-hosted instance also see a notice there when a new version of Investbrain is out.
+The bell in the top bar lists your latest notifications, such as an [alert](alerts.md) that fired or the result of an [import](import-export.md#importing-into-investbrain), with a count of the ones you haven't read. Admins of a self-hosted instance also see a notice there when a new version of Investbrain is out.
 
 - Click a notification to mark it read and open what it's about.
 - Click **Mark all read** to clear the count.
