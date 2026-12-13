@@ -94,6 +94,20 @@ class AiAlertsTest extends TestCase
         $this->assertNull($alert->fresh()->last_checked_at);
     }
 
+    public function test_an_ai_watch_on_a_portfolio_no_longer_shared_turns_off_without_asking_ai(): void
+    {
+        EvaluateAlertConditionAgent::fake()->preventStrayPrompts();
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+        $this->actingAs($this->user);
+        $alert = Alert::factory()->aiWatch()->for($this->user)->create(['portfolio_id' => $portfolio->id]);
+
+        app(EvaluateAiWatch::class)->handle($alert);
+
+        $this->assertFalse($alert->fresh()->enabled);
+        $this->assertSame(Alert::OFF_REASON_LOST_ACCESS, $alert->fresh()->off_reason);
+    }
+
     public function test_the_scheduled_check_queues_the_watches_due_today(): void
     {
         Bus::fake([EvaluateAiWatchJob::class]);

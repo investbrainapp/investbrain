@@ -8,6 +8,7 @@ use App\Ai\Agents\EvaluateAlertConditionAgent;
 use App\Models\Alert;
 use App\Models\AlertFiring;
 use App\Support\Ai;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -30,6 +31,13 @@ class EvaluateAiWatch
     public function handle(Alert $alert): ?AlertFiring
     {
         if (! Ai::enabled() || $alert->type !== Alert::TYPE_AI_WATCH || ! $alert->enabled) {
+            return null;
+        }
+
+        // a portfolio that's no longer shared with the user turns their watch off, as for portfolio alerts
+        if ($alert->portfolio_id && ! Gate::forUser($alert->user)->allows('readOnly', $alert->portfolio)) {
+            $alert->update(['enabled' => false, 'off_reason' => Alert::OFF_REASON_LOST_ACCESS]);
+
             return null;
         }
 
