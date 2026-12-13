@@ -556,5 +556,13 @@
     "Alerts": "Alertas",
     "New alert": "Nueva alerta",
     "Add alert": "Añadir alerta",
-    "Too many requests. Try again in a minute.": "Demasiadas solicitudes. Inténtalo de nuevo en un minuto."
+    "Too many requests. Try again in a minute.": "Demasiadas solicitudes. Inténtalo de nuevo en un minuto.",
+    "Per Share": "Por acción",
+    "Total": "Total",
+    "Cost Basis Per Share": "Costo base por acción",
+    ":amount per share": ":amount por acción",
+    ":amount total": ":amount en total",
+    "Cost basis entry": "Forma de ingresar el costo base",
+    "That's more than 20% above the current price. Did you enter the total cost?": "Es más de un 20% por encima del precio actual. ¿Ingresaste el costo total?",
+    "Use total": "Usar total"
 }
