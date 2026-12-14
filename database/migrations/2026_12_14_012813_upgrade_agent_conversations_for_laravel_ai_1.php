@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * laravel/ai 1.x records who a conversation belongs to as a morph (participant_type and participant_id)
  * instead of user_id, keeps a message's tool calls and results in a single steps column, and gives each
- * message a status. This moves the tables made for 0.x over without losing existing chats.
+ * message a status. This moves the tables made for 0.x over without losing existing chats. The SDK's own
+ * migration makes participant_id a big integer, but users here have UUID keys, so it's a UUID.
  */
 return new class extends Migration
 {
@@ -25,7 +26,7 @@ return new class extends Migration
         // the app still finds and deletes a user's chats by user_id, so conversations keep it
         Schema::table('agent_conversations', function (Blueprint $table) {
             $table->string('participant_type')->nullable()->after('id');
-            $table->unsignedBigInteger('participant_id')->nullable()->after('participant_type');
+            $table->uuid('participant_id')->nullable()->after('participant_type');
         });
 
         DB::table('agent_conversations')->update([
@@ -39,7 +40,7 @@ return new class extends Migration
 
         Schema::table('agent_conversation_messages', function (Blueprint $table) {
             $table->string('participant_type')->nullable()->after('conversation_id');
-            $table->unsignedBigInteger('participant_id')->nullable()->after('participant_type');
+            $table->uuid('participant_id')->nullable()->after('participant_type');
             $table->longText('steps')->nullable()->after('attachments');
             $table->string('status', 25)->default('completed')->after('meta');
         });
@@ -81,7 +82,7 @@ return new class extends Migration
         });
 
         Schema::table('agent_conversation_messages', function (Blueprint $table) {
-            $table->unsignedBigInteger('user_id')->nullable()->after('conversation_id');
+            $table->uuid('user_id')->nullable()->after('conversation_id');
             $table->text('tool_calls')->nullable()->after('attachments');
             $table->text('tool_results')->nullable()->after('tool_calls');
         });
