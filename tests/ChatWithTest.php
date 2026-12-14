@@ -80,13 +80,13 @@ class ChatWithTest extends TestCase
         DB::table('agent_conversation_messages')->insert([
             'id' => (string) Str::uuid7(),
             'conversation_id' => $conversation->id,
-            'user_id' => $user->id,
+            'participant_type' => $user->getMorphClass(),
+            'participant_id' => $user->id,
             'agent' => ChatWithPortfolioAgent::class,
             'role' => 'user',
             'content' => 'Previous question',
             'attachments' => '[]',
-            'tool_calls' => '[]',
-            'tool_results' => '[]',
+            'steps' => '[]',
             'usage' => '[]',
             'meta' => '[]',
             'created_at' => now(),
@@ -121,7 +121,7 @@ class ChatWithTest extends TestCase
         ChatWithPortfolioAgent::fake(['The portfolio looks great!']);
         ChatWithSuggestedPromptsAgent::fake([['suggested_prompts' => []]]);
 
-        $this->actingAs(User::factory()->create());
+        $this->actingAs($user = User::factory()->create());
         $portfolio = Portfolio::factory()->create();
 
         Volt::test('ui.ai-chat-window', ['chatable' => $portfolio])
@@ -132,10 +132,38 @@ class ChatWithTest extends TestCase
 
         ChatWithPortfolioAgent::assertPrompted('How is my portfolio doing?');
 
+        $this->assertDatabaseHas('agent_conversations', [
+            'user_id' => $user->id,
+            'participant_type' => $user->getMorphClass(),
+            'participant_id' => $user->id,
+        ]);
         $this->assertDatabaseHas('agent_conversation_messages', [
             'role' => 'assistant',
             'content' => 'The portfolio looks great!',
+            'participant_type' => $user->getMorphClass(),
+            'participant_id' => $user->id,
         ]);
+    }
+
+    public function test_deleting_a_user_deletes_their_chat(): void
+    {
+        ChatWithPortfolioAgent::fake(['The portfolio looks great!']);
+        ChatWithSuggestedPromptsAgent::fake([['suggested_prompts' => []]]);
+
+        $this->actingAs($user = User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+
+        Volt::test('ui.ai-chat-window', ['chatable' => $portfolio])
+            ->set('prompt', 'How is my portfolio doing?')
+            ->call('startCompletion')
+            ->call('generateCompletion');
+
+        $this->assertDatabaseCount('agent_conversation_messages', 2);
+
+        $user->delete();
+
+        $this->assertDatabaseCount('agent_conversations', 0);
+        $this->assertDatabaseCount('agent_conversation_messages', 0);
     }
 
     public function test_failure_after_the_answer_streams_is_shown_in_the_chat(): void

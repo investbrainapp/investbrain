@@ -20,6 +20,8 @@ class ChatWithConversation extends Model
     protected $fillable = [
         'id',
         'user_id',
+        'participant_type',
+        'participant_id',
         'title',
         'chatable_type',
         'chatable_id',
@@ -32,6 +34,12 @@ class ChatWithConversation extends Model
         static::creating(function (ChatWithConversation $model) {
             if (empty($model->id)) {
                 $model->id = (string) Str::uuid7();
+            }
+
+            // laravel/ai records who a conversation belongs to by morph
+            if ($model->user_id && empty($model->participant_type)) {
+                $model->participant_type = (new User)->getMorphClass();
+                $model->participant_id = $model->user_id;
             }
         });
     }

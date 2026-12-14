@@ -18,7 +18,8 @@ class AgentConversationMessage extends Model
     protected $fillable = [
         'id',
         'conversation_id',
-        'user_id',
+        'participant_type',
+        'participant_id',
         'agent',
         'role',
         'content',
