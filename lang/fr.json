@@ -589,5 +589,6 @@
     "Use total": "Utiliser le total",
     "Summary": "Résumé",
     "No alerts match these filters": "Aucune alerte ne correspond à ces filtres",
-    "Clear the filters to see all your alerts.": "Effacez les filtres pour voir toutes vos alertes."
+    "Clear the filters to see all your alerts.": "Effacez les filtres pour voir toutes vos alertes.",
+    "AI watches are always summarized by your configured AI provider.": "Les veilles IA sont toujours résumées par votre fournisseur d'IA configuré."
 }

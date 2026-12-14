@@ -589,5 +589,6 @@
     "Use total": "Use total",
     "Summary": "Summary",
     "No alerts match these filters": "No alerts match these filters",
-    "Clear the filters to see all your alerts.": "Clear the filters to see all your alerts."
+    "Clear the filters to see all your alerts.": "Clear the filters to see all your alerts.",
+    "AI watches are always summarized by your configured AI provider.": "AI watches are always summarized by your configured AI provider."
 }

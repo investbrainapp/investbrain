@@ -271,6 +271,15 @@ class AiAlertsTest extends TestCase
             ->assertDontSee('Summarize alert using AI');
     }
 
+    public function test_the_alert_form_shows_ai_summaries_as_always_on_for_an_ai_watch(): void
+    {
+        Livewire::test('alert-form')
+            ->assertDontSee('AI watches are always summarized by your configured AI provider.')
+            ->call('setType', Alert::TYPE_AI_WATCH)
+            ->assertSee('Summarize alert using AI')
+            ->assertSee('AI watches are always summarized by your configured AI provider.');
+    }
+
     public function test_the_alert_form_creates_an_ai_watch(): void
     {
         Livewire::test('alert-form')
