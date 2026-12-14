@@ -38,6 +38,7 @@ return [
     ],
 
     'alerts' => [
-        'block_private_webhooks' => (bool) env('ALERT_WEBHOOKS_BLOCK_PRIVATE', false), // refuse webhook URLs on private, loopback or link-local addresses
+        'block_private_webhooks' => (bool) env('ALERT_WEBHOOKS_BLOCK_PRIVATE', false),
+        'ai_watch_limit' => (int) env('ALERT_AI_WATCH_LIMIT', 10), // refuse webhook URLs on private, loopback or link-local addresses
     ],
 ];

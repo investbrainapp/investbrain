@@ -11,6 +11,17 @@ An alert tells you when something you're watching crosses a line: a stock fallin
 
 Day change % is the change in market value since the previous snapshot, leaving out money put in or taken out by buying and selling.
 
+## AI watches
+
+When [AI features are on](self-hosting.md#ai-chat), you can also describe a condition in plain words, such as "any of my holdings announces a dividend cut", and AI checks it for you each weekday or on Fridays, half an hour after the daily snapshot. It looks up your portfolios and market data with the same read-only tools as the [MCP server](mcp.md), and alerts you when the answer turns from no to yes, with a message saying what it found. Each person can have up to 10 AI watches (`ALERT_AI_WATCH_LIMIT`), since every check calls your AI provider.
+
+With AI on, the alert form also lets you:
+
+- **Describe it**: type a sentence like "tell me if Apple drops under 180" and AI fills in the form for you to check and save.
+- **Summarize alert using AI**: price and portfolio alerts get a message written by AI, with context such as your position and average cost, in place of the standard one. If AI can't be reached when the alert fires, the standard message is used.
+
+If AI features are turned off later, AI watches are turned off at their next check and you get a notice in the bell. They stay off until you turn them back on, which you can do once AI is available again.
+
 ## When an alert fires
 
 Alerts fire when the value **crosses** the line, not while it stays past it, so you hear about it once rather than on every check.
@@ -42,6 +53,6 @@ A webhook posts the alert as JSON to a URL you choose, such as a Discord, Slack,
 }
 ```
 
-`event` is `price.triggered` or `portfolio.triggered`. Requests time out after 5 seconds and are retried twice. Redirects aren't followed, so use the final address; a redirect counts as a failed delivery. A webhook that fails doesn't stop the bell or the email.
+`event` is `price.triggered`, `portfolio.triggered`, or `ai_watch.triggered`. `written_by_ai` is true when AI wrote the message. For an AI watch, `value` is 1 and `threshold` is 1. Requests time out after 5 seconds and are retried twice. Redirects aren't followed, so use the final address; a redirect counts as a failed delivery. A webhook that fails doesn't stop the bell or the email.
 
 Webhooks to private network addresses are allowed by default, so self-hosters can reach services on their own network. To refuse them, set `ALERT_WEBHOOKS_BLOCK_PRIVATE=true`.

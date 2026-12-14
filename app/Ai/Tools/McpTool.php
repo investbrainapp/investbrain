@@ -10,8 +10,10 @@ use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 use Laravel\Mcp\Server\Tool as McpServerTool;
 use Laravel\Mcp\Server\ToolInvoker;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Transport\JsonRpcRequest;
 use Laravel\Mcp\Transport\JsonRpcResponse;
+use ReflectionClass;
 use Stringable;
 
 /**
@@ -34,6 +36,20 @@ class McpTool implements Tool
             fn (string $tool): self => new self(Container::getInstance()->make($tool)),
             $tools,
         );
+    }
+
+    /**
+     * The tools among those given that only read, for agents that must not change anything.
+     *
+     * @param  array<int, class-string<McpServerTool>>  $tools
+     * @return array<int, class-string<McpServerTool>>
+     */
+    public static function readOnly(array $tools): array
+    {
+        return array_values(array_filter(
+            $tools,
+            fn (string $tool): bool => (new ReflectionClass($tool))->getAttributes(IsReadOnly::class) !== [],
+        ));
     }
 
     /**

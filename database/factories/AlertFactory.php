@@ -47,6 +47,22 @@ class AlertFactory extends Factory
         return $this->state(fn () => ['repeat' => Alert::REPEAT_ONCE]);
     }
 
+    /**
+     * An AI watch, checked each weekday, that last found its condition not met.
+     */
+    public function aiWatch(string $prompt = 'Any of my holdings announces a dividend cut'): static
+    {
+        return $this->state(fn () => [
+            'type' => Alert::TYPE_AI_WATCH,
+            'symbol' => null,
+            'metric' => Alert::METRIC_AI,
+            'direction' => Alert::DIRECTION_ABOVE,
+            'threshold' => 1,
+            'prompt' => $prompt,
+            'check_frequency' => Alert::FREQUENCY_DAILY,
+        ]);
+    }
+
     public function portfolio(string $metric = Alert::METRIC_MARKET_GAIN_PERCENT, ?string $portfolioId = null): static
     {
         return $this->state(fn () => [

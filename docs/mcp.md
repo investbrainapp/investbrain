@@ -146,6 +146,11 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | `show-market-data` | Read | Price, market cap, dividend yield, and other data for a symbol | `symbol` |
 | `list-notifications` | Read | Notifications in your notification bell, newest first | `unread_only`, `page`, `items_per_page` |
 | `mark-notifications-read` | Write | Mark notifications as read | `notification_ids`, or `all` |
+| `list-alerts` | Read | Your [alerts](alerts.md), newest first | `type`, `enabled`, `page`, `items_per_page` |
+| `show-alert` | Read | One alert, with the last few times it fired | `alert_id` |
+| `create-alert` | Write | Create a price alert, portfolio alert, or AI watch (when AI features are on) | `type`, then `symbol`, `portfolio_id`, `metric`, `direction`, `threshold`, `prompt`, `check_frequency`, `repeat`, `notify_email`, `webhook_url`, `ai_message` as they apply |
+| `update-alert` | Write | Change an alert or turn it on or off | `alert_id`, `enabled`, and any field `create-alert` takes except `type` |
+| `delete-alert` | Destructive | Permanently delete an alert and its history | `alert_id` |
 
 List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](api.md#openapi-specification).
 

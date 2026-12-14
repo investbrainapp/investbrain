@@ -78,6 +78,15 @@ class Alert extends Model
      * How far back past the line a price must move before an every-crossing price alert can fire again,
      * so a price hovering around the line doesn't fire over and over.
      */
+    public const FREQUENCY_DAILY = 'daily';
+
+    public const FREQUENCY_WEEKLY = 'weekly';
+
+    /**
+     * The longest condition an AI watch can be given.
+     */
+    public const PROMPT_MAX_LENGTH = 500;
+
     public const PRICE_REARM_BUFFER = 0.01;
 
     /**
@@ -355,6 +364,11 @@ class Alert extends Model
      */
     public function behaviour(): string
     {
+        if ($this->type === self::TYPE_AI_WATCH) {
+            return ($this->check_frequency === self::FREQUENCY_WEEKLY ? __('Checked Fridays') : __('Checked each weekday'))
+                .' · '.($this->repeat === self::REPEAT_ONCE ? __('Fire once') : __('Every time the answer turns to yes'));
+        }
+
         if ($this->repeat === self::REPEAT_ONCE) {
             return __('Fire once');
         }

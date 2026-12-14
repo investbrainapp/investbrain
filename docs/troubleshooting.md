@@ -316,7 +316,7 @@ See the [MCP guide](mcp.md) for setup steps.
 
 ## AI chat
 
-### The AI chat window doesn't appear
+### The AI chat window or AI watch alerts don't appear
 
 Set `AI_CHAT_ENABLED: true` and [apply the change](self-hosting.md#applying-configuration-changes). The window only appears on portfolio and holding pages, not the dashboard.
 

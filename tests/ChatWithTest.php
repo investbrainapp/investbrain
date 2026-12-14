@@ -21,6 +21,14 @@ class ChatWithTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // the chat window only works with AI features on
+        config(['services.ai_chat_enabled' => true]);
+    }
+
     public function test_mount_creates_chat_with_conversation_record(): void
     {
         ChatWithPortfolioAgent::fake(['Test response']);

@@ -16,7 +16,7 @@
         <x-ui.modal
             key="alert-form"
             title="{{ __('Alert') }}"
-            box-class="max-w-2xl"
+            box-class="max-w-2xl max-h-[90vh] overflow-y-auto!"
         >
             @livewire('alert-form', ['portfolioId' => $portfolio->id])
         </x-ui.modal>
@@ -166,7 +166,7 @@
 
             </x-ui.card> --}}
 
-            @if(config('services.ai_chat_enabled'))
+            @if(\App\Support\Ai::enabled())
             @livewire('ui.ai-chat-window', [
                 'chatable' => $portfolio,
                 'suggested_prompts' => [
