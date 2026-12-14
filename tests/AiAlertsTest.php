@@ -268,13 +268,13 @@ class AiAlertsTest extends TestCase
         Livewire::test('alert-form')
             ->assertDontSee('AI watch')
             ->assertDontSee('Describe it')
-            ->assertDontSee('Have AI write the message');
+            ->assertDontSee('Summarize alert using AI');
     }
 
     public function test_the_alert_form_creates_an_ai_watch(): void
     {
         Livewire::test('alert-form')
-            ->assertSee('Have AI write the message')
+            ->assertSee('Summarize alert using AI')
             ->call('setType', Alert::TYPE_AI_WATCH)
             ->set('prompt', 'Any of my holdings announces a dividend cut')
             ->set('check_frequency', Alert::FREQUENCY_WEEKLY)

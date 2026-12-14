@@ -18,7 +18,7 @@ When [AI features are on](self-hosting.md#ai-chat), you can also describe a cond
 With AI on, the alert form also lets you:
 
 - **Describe it**: type a sentence like "tell me if Apple drops under 180" and AI fills in the form for you to check and save.
-- **Have AI write the message**: price and portfolio alerts get a message written by AI, with context such as your position and average cost, in place of the standard one. If AI can't be reached when the alert fires, the standard message is used.
+- **Summarize alert using AI**: price and portfolio alerts get a message written by AI, with context such as your position and average cost, in place of the standard one. If AI can't be reached when the alert fires, the standard message is used.
 
 If AI features are turned off later, AI watches are turned off at their next check and you get a notice in the bell. They stay off until you turn them back on, which you can do once AI is available again.
 
