@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Volt\Volt;
@@ -143,6 +144,14 @@ class ChatWithTest extends TestCase
             'participant_type' => $user->getMorphClass(),
             'participant_id' => $user->id,
         ]);
+    }
+
+    public function test_chat_participant_ids_can_hold_a_user_id(): void
+    {
+        $userIdType = Schema::getColumnType('users', 'id');
+
+        $this->assertSame($userIdType, Schema::getColumnType('agent_conversations', 'participant_id'));
+        $this->assertSame($userIdType, Schema::getColumnType('agent_conversation_messages', 'participant_id'));
     }
 
     public function test_deleting_a_user_deletes_their_chat(): void
