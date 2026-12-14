@@ -19,7 +19,7 @@
         "filament/tables": "^5.0",
         "finnhub/client": "master@dev",
         "investbrainapp/frankfurter-client": "dev-main",
-        "laravel/ai": "^0.2.5",
+        "laravel/ai": "^1.6",
         "laravel/fortify": "^1.30.0",
         "laravel/framework": "^13.0",
         "laravel/mcp": "^1.1.2",

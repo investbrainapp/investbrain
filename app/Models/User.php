@@ -45,8 +45,11 @@ class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable
             // through the model so the export files are removed too
             BackupExport::where('user_id', $user->id)->get()->each->delete();
 
-            // notifications point at the user by morph, so the database can't cascade them
+            // notifications and chat messages point at the user by morph, so the database can't cascade them
             $user->notifications()->delete();
+            AgentConversationMessage::where('participant_type', $user->getMorphClass())
+                ->where('participant_id', $user->id)
+                ->delete();
         });
     }
 
