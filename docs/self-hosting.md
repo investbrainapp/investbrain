@@ -131,7 +131,7 @@ docker compose up -d
 | Option | Description | Default |
 | --- | --- | --- |
 | `ALERT_AI_WATCH_LIMIT` | How many [AI watches](alerts.md#ai-watches) each person can have. Every check calls your AI provider. | `10` |
-| `ALERT_WEBHOOKS_BLOCK_PRIVATE` | Refuse [alert webhooks](alerts.md#webhooks) to private, loopback, and link-local addresses such as `192.168.x.x` or `localhost`. Leave off to post alerts to services on your own network, like Home Assistant. Turn on if people you don't trust can register. | `false` |
+| `ALERT_WEBHOOKS_BLOCK_PRIVATE` | Refuse [alert webhooks](alerts.md#webhooks) to private, loopback, link-local, and other internal addresses such as `192.168.x.x`, `100.64.x.x` (Tailscale and carrier-grade NAT), or `localhost`, including IPv6 forms of them. Leave off to post alerts to services on your own network, like Home Assistant. Turn on if people you don't trust can register. | `false` |
 
 **MCP server**
 

@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class AlertsTest extends TestCase
 {
@@ -318,6 +319,34 @@ class AlertsTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(CreateAlert::class)->handle($data);
+    }
+
+    #[TestWith(['100.64.0.1'])]
+    #[TestWith(['100.100.100.200'])]
+    #[TestWith(['198.18.0.1'])]
+    #[TestWith(['::ffff:127.0.0.1'])]
+    #[TestWith(['::ffff:a9fe:a9fe'])]
+    #[TestWith(['64:ff9b::a9fe:a9fe'])]
+    #[TestWith(['2002:a9fe:a9fe::1'])]
+    #[TestWith(['2001:0:4136:e378:8000:63bf:3fff:fdd2'])]
+    #[TestWith(['fd00:ec2::254'])]
+    public function test_blocked_webhooks_cover_internal_addresses_php_lets_through(string $address): void
+    {
+        config(['investbrain.alerts.block_private_webhooks' => true]);
+        WebhookUrl::resolveUsing(fn (string $host) => [$address]);
+
+        $this->assertFalse(WebhookUrl::isAllowed('https://hooks.example.com/alerts'));
+        $this->assertFalse(WebhookUrl::isAllowed('http://'.(str_contains($address, ':') ? '['.$address.']' : $address).'/alerts'));
+    }
+
+    public function test_blocked_webhooks_still_allow_public_addresses(): void
+    {
+        config(['investbrain.alerts.block_private_webhooks' => true]);
+        WebhookUrl::resolveUsing(fn (string $host) => ['93.184.216.34', '2606:2800:220:1:248:1893:25c8:1946']);
+
+        $this->assertTrue(WebhookUrl::isAllowed('https://hooks.example.com/alerts'));
+        $this->assertTrue(WebhookUrl::isAllowed('https://100.128.0.1/alerts'));
+        $this->assertFalse(WebhookUrl::isAllowed('https://hooks.localhost/alerts'));
     }
 
     public function test_a_webhook_redirect_is_not_followed_or_counted_as_delivered(): void
