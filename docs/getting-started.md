@@ -266,7 +266,7 @@ The assistant can also use the same tools as the [MCP server](mcp.md), so it can
 - "Record a purchase of 10 shares of AAPL at $190 yesterday."
 - "Rename this portfolio to Retirement."
 
-The assistant only sees and changes what your account can. It's told to check with you before deleting anything, but there's no separate confirmation step: anything it changes is saved straight away. Reload the page to see the changes.
+The assistant only sees and changes what your account can. Before it creates, changes, or deletes anything, the chat shows what it wants to do and nothing happens until you click **Confirm**. Click **Dismiss** to refuse. Portfolios can be shared with you by anyone who knows your email, so read each change before confirming it, especially deletions and alerts that post to a webhook. Reload the page to see the changes.
 
 Suggested prompts are shown to get you started. Your conversation for each portfolio or holding is saved for you, and other people with access to the same portfolio can't see it.
 

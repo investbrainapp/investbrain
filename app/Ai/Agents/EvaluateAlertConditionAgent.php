@@ -7,6 +7,7 @@ namespace App\Ai\Agents;
 use App\Ai\Tools\McpTool;
 use App\Mcp\Servers\InvestbrainServer;
 use App\Models\Alert;
+use App\Support\Ai;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasStructuredOutput;
@@ -28,7 +29,7 @@ class EvaluateAlertConditionAgent implements Agent, HasStructuredOutput, HasTool
     public function instructions(): Stringable|string
     {
         $portfolio = $this->alert->portfolio
-            ? 'The condition is about the portfolio "'.$this->alert->portfolio->title.'" (ID '.$this->alert->portfolio_id.').'
+            ? 'The condition is about this portfolio (ID '.$this->alert->portfolio_id.'):'."\n".Ai::untrusted($this->alert->portfolio->title, 'portfolio title')
             : 'The condition may be about any of the investor\'s portfolios or holdings, or about market data for any symbol.';
 
         return 'Today is '.now()->toDateString().'.
@@ -36,6 +37,8 @@ class EvaluateAlertConditionAgent implements Agent, HasStructuredOutput, HasTool
 You check a condition an investor has set up as an alert, and decide whether it is true right now. '.$portfolio.'
 
 Use the tools to look up the facts you need. Do not change anything. Base your answer only on what the tools return; if you cannot find what you need to decide, the condition is not met.
+
+'.Ai::UNTRUSTED_DATA_RULES.'
 
 Answer with "met" true only when the condition is clearly true now. Write "message" as the alert the investor will read if it is met: one or two plain sentences, starting with what happened, with the key figures. Do not give advice. Write it in the investor\'s language ('.app()->getLocale().').';
     }

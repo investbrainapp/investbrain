@@ -590,5 +590,11 @@
     "Summary": "Resumen",
     "No alerts match these filters": "Ninguna alerta coincide con estos filtros",
     "Clear the filters to see all your alerts.": "Quita los filtros para ver todas tus alertas.",
-    "AI watches are always summarized by your configured AI provider.": "Las vigilancias con IA siempre las resume tu proveedor de IA configurado."
+    "AI watches are always summarized by your configured AI provider.": "Las vigilancias con IA siempre las resume tu proveedor de IA configurado.",
+    "Confirm or dismiss the change above first.": "Confirma o descarta primero el cambio de arriba.",
+    "The AI wants to make this change. It only happens if you confirm it.": "La IA quiere hacer este cambio. Solo se hará si lo confirmas.",
+    "This permanently deletes data.": "Esto elimina datos de forma permanente.",
+    "Confirmed": "Confirmado",
+    "Dismissed": "Descartado",
+    "No": "No"
 }

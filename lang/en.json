@@ -590,5 +590,11 @@
     "Summary": "Summary",
     "No alerts match these filters": "No alerts match these filters",
     "Clear the filters to see all your alerts.": "Clear the filters to see all your alerts.",
-    "AI watches are always summarized by your configured AI provider.": "AI watches are always summarized by your configured AI provider."
+    "AI watches are always summarized by your configured AI provider.": "AI watches are always summarized by your configured AI provider.",
+    "Confirm or dismiss the change above first.": "Confirm or dismiss the change above first.",
+    "The AI wants to make this change. It only happens if you confirm it.": "The AI wants to make this change. It only happens if you confirm it.",
+    "This permanently deletes data.": "This permanently deletes data.",
+    "Confirmed": "Confirmed",
+    "Dismissed": "Dismissed",
+    "No": "No"
 }
