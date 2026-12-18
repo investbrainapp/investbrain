@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ai\Agents;
 
 use App\Models\Alert;
+use App\Support\Ai;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Collection;
 use Laravel\Ai\Contracts\Agent;
@@ -28,7 +29,7 @@ class DraftAlertAgent implements Agent, HasStructuredOutput
     {
         $portfolios = $this->portfolios->isEmpty()
             ? 'The investor has no portfolios.'
-            : "The investor's portfolios (ID: title):\n".$this->portfolios->map(fn (array $portfolio) => $portfolio['id'].': '.$portfolio['title'])->implode("\n");
+            : "The investor's portfolios (ID: title):\n".Ai::untrusted($this->portfolios->map(fn (array $portfolio) => $portfolio['id'].': '.$portfolio['title'])->implode("\n"), 'portfolios')."\n\n".Ai::UNTRUSTED_DATA_RULES;
 
         return 'You turn an investor\'s description of an alert into the fields of an alert form.
 
