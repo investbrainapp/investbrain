@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Portfolio;
 use Illuminate\Support\Collection;
 use Livewire\Volt\Component;
 
@@ -9,7 +10,14 @@ new class extends Component
     public Collection $holdings;
 
     // methods
-
+    /**
+     * Livewire restores the holdings from the page without checking access, so check it again on every later
+     * request: a member removed from the portfolio mustn't keep reading it from a page they left open.
+     */
+    public function hydrate(): void
+    {
+        $this->holdings = $this->holdings->whereIn('portfolio_id', Portfolio::idsForUser(auth()->id())->pluck('portfolio_id'));
+    }
 }; ?>
 
 <div class="">

@@ -54,6 +54,9 @@ new #[Lazy] class extends Component
 
         if (isset($this->portfolio)) {
 
+            // the chart loads lazily and changes scope in later requests, which don't pass the page's access check
+            $this->authorize('readOnly', $this->portfolio);
+
             // portfolio
             $dailyChangeQuery->portfolio($this->portfolio->id);
 

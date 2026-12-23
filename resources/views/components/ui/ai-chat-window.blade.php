@@ -104,6 +104,15 @@ new class extends Component
         }
     }
 
+    /**
+     * Livewire restores the chat's portfolio or holding from the page without checking access, so check it again on
+     * every later request: a member removed from the portfolio mustn't keep asking the AI about it.
+     */
+    public function hydrate(): void
+    {
+        $this->authorize('readOnly', $this->chatable instanceof Holding ? $this->chatable->portfolio : $this->chatable);
+    }
+
     public function startCompletion(?string $suggestedPrompt = null): void
     {
         if ($this->streaming) {
