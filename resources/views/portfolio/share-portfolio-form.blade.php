@@ -30,6 +30,17 @@ new class extends Component
     public ?string $deletingAccessFor = null;
 
     // methods
+    /**
+     * Livewire restores the portfolio from the page without checking access, so check it again on every later
+     * request: a member removed from the portfolio mustn't keep reading it from a page they left open.
+     */
+    public function hydrate(): void
+    {
+        if (isset($this->portfolio)) {
+            $this->authorize('readOnly', $this->portfolio);
+        }
+    }
+
     public function mount()
     {
         if (! $this->portfolio) {

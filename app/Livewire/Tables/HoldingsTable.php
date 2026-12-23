@@ -32,6 +32,15 @@ class HoldingsTable extends Component implements HasActions, HasSchemas, HasTabl
     #[Locked]
     public $portfolio;
 
+    /**
+     * Livewire restores the portfolio from the page without checking access, so check it again on every later
+     * request: a member removed from the portfolio mustn't keep reading it from a page they left open.
+     */
+    public function hydrate(): void
+    {
+        $this->authorize('readOnly', $this->portfolio);
+    }
+
     public function makeFilamentTranslatableContentDriver(): ?TranslatableContentDriver
     {
         return null;

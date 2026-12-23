@@ -39,6 +39,20 @@ new class extends Component
     ];
 
     // methods
+    /**
+     * Livewire restores the portfolio and its transactions from the page without checking access, so check it again on every later
+     * request: a member removed from the portfolio mustn't keep reading it from a page they left open.
+     */
+    public function hydrate(): void
+    {
+        if (isset($this->portfolio)) {
+            $this->authorize('readOnly', $this->portfolio);
+        }
+
+        // the dashboard lists transactions from several portfolios
+        $this->transactions = $this->transactions->whereIn('portfolio_id', Portfolio::idsForUser(auth()->id())->pluck('portfolio_id'));
+    }
+
     public function showTransactionDialog($transactionId)
     {
         if (! auth()->user()->can('fullAccess', $this->portfolio)) {

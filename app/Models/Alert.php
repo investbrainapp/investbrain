@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Number;
 
 /**
@@ -315,7 +316,12 @@ class Alert extends Model
     {
         return match ($this->type) {
             self::TYPE_PRICE => (string) $this->symbol,
-            self::TYPE_PORTFOLIO => $this->portfolio?->title ?? __('All portfolios'),
+            self::TYPE_PORTFOLIO => match (true) {
+                $this->portfolio_id === null => __('All portfolios'),
+                // the alert outlives the user's access to its portfolio, and the form takes any portfolio ID
+                $this->portfolio && $this->user && Gate::forUser($this->user)->allows('readOnly', $this->portfolio) => $this->portfolio->title,
+                default => __('A portfolio you can no longer see'),
+            },
             default => __('AI watch'),
         };
     }
