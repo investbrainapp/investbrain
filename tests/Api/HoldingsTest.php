@@ -37,10 +37,23 @@ class HoldingsTest extends ApiTestCase
             ->getJson(route('api.holding.index', ['page' => 1, 'itemsPerPage' => 5]))
             ->assertOk()
             ->assertJsonStructure([
-                'data' => [['id', 'symbol', 'portfolio_id', 'total_market_value', 'dividends_earned']],
+                'data' => [['id', 'symbol', 'portfolio_id', 'total_market_value', 'market_gain_dollars', 'market_gain_percent', 'dividends_earned']],
                 'meta' => ['current_page', 'last_page', 'total'],
                 'links' => ['first', 'last', 'prev', 'next'],
             ]);
+    }
+
+    public function test_listed_holdings_include_performance_values()
+    {
+        $this->actingAs($this->user);
+
+        Transaction::factory()->buy()->symbol('AAPL')->create();
+
+        $response = $this->getJson(route('api.holding.index'))->assertOk();
+
+        $this->assertNotNull($response->json('data.0.total_market_value'));
+        $this->assertNotNull($response->json('data.0.market_gain_dollars'));
+        $this->assertNotNull($response->json('data.0.market_gain_percent'));
     }
 
     public function test_cannot_list_others_holdings()

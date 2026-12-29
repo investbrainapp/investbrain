@@ -28,6 +28,8 @@ class ListHoldingsTool extends Tool
 
         $paginator = Holding::myHoldings()
             ->with(['market_data'])
+            ->withMarketData()
+            ->withPerformance()
             ->paginate(
                 perPage: $validated['items_per_page'] ?? 15,
                 page: $validated['page'] ?? 1,
