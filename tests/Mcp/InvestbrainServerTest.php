@@ -283,6 +283,20 @@ class InvestbrainServerTest extends TestCase
             ->assertOk();
     }
 
+    public function test_listed_holdings_include_performance_values(): void
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy(10)->costBasis(150)->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+
+        // the fake market data provider prices every symbol at 230.19
+        InvestbrainServer::actingAs($this->user)
+            ->tool(ListHoldingsTool::class, [])
+            ->assertOk()
+            ->assertSee('"total_market_value":2301.9')
+            ->assertSee('"market_gain_dollars":801.9')
+            ->assertSee('"market_gain_percent":53.4');
+    }
+
     public function test_can_show_holding(): void
     {
         $this->actingAs($this->user);
