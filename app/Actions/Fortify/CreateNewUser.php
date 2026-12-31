@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Fortify;
 
+use App\Jobs\CreateSamplePortfolioJob;
 use App\Models\User;
 use App\Traits\WithTrimStrings;
 use Illuminate\Support\Facades\Hash;
@@ -45,6 +46,8 @@ class CreateNewUser implements CreatesNewUsers
         }
 
         $user->save();
+
+        CreateSamplePortfolioJob::dispatch($user);
 
         return $user;
     }

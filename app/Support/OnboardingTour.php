@@ -8,7 +8,9 @@ use App\Models\MarketData;
 use App\Models\Portfolio;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -16,7 +18,8 @@ use Throwable;
 /**
  * The tour of key features a new user gets once, on their first visit to the dashboard.
  *
- * A user with no portfolio tours a sample portfolio, which is removed when the tour ends.
+ * A user with no portfolio tours a sample portfolio, which is removed when the tour ends. The sample
+ * is made in the background when the account is created, or on the dashboard if it isn't ready by then.
  */
 class OnboardingTour
 {
@@ -26,7 +29,7 @@ class OnboardingTour
     public const SEEN_OPTION = 'onboarding_tour_seen_at';
 
     /**
-     * User option holding the ID of the sample portfolio, while the tour is running.
+     * User option holding the ID of the sample portfolio, until the tour ends.
      */
     public const SAMPLE_OPTION = 'sample_portfolio_id';
 
@@ -56,6 +59,34 @@ class OnboardingTour
         $id = Arr::get($user->options, self::SAMPLE_OPTION);
 
         return $id ? Portfolio::find($id) : null;
+    }
+
+    /**
+     * Makes sure a user who is due the tour and has no portfolio has a sample portfolio, and returns it.
+     * Returns null when they need none or it can't be made.
+     *
+     * The background job and the dashboard can both ask at once, so only one of them creates the sample
+     * and the other waits for it.
+     */
+    public function prepareSamplePortfolio(User $user): ?Portfolio
+    {
+        try {
+            return Cache::lock('sample-portfolio-'.$user->id, 30)->block(15, function () use ($user) {
+                $user->refresh();
+
+                if (! $this->shouldBeOffered($user)) {
+                    return null;
+                }
+
+                if ($sample = $this->samplePortfolio($user)) {
+                    return $sample;
+                }
+
+                return $user->portfolios()->exists() ? null : $this->createSamplePortfolio($user);
+            });
+        } catch (LockTimeoutException) {
+            return null;
+        }
     }
 
     /**

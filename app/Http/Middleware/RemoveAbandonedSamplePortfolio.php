@@ -15,13 +15,14 @@ class RemoveAbandonedSamplePortfolio
 
     /**
      * Removes the tour's sample portfolio when the user loads another page without finishing the tour,
-     * for example after closing the tab part-way through.
+     * for example after closing the tab part-way through. A sample waiting for a tour that hasn't
+     * started yet is left alone.
      *
      * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethod('GET') && $request->user()) {
+        if ($request->isMethod('GET') && $request->user() && ! $this->tour->shouldBeOffered($request->user())) {
             $this->tour->removeSamplePortfolio($request->user());
         }
 
