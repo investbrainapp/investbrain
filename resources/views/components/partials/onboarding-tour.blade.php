@@ -128,8 +128,10 @@ new class extends Component
                     ...(visible(step.element) ? { element: step.element } : {}),
                     popover: { title: step.title, description: step.description },
                 })),
-                // every stop but the last offers a way out, next to the progress counter
+                // the step counter sits beside the title, and every stop but the last offers a way out
                 onPopoverRender: (popover, { state }) => {
+                    popover.title.append(popover.progress);
+
                     if (state.activeIndex === this.steps.length - 1) {
                         return;
                     }
@@ -141,7 +143,7 @@ new class extends Component
                     skip.innerText = this.labels.skip;
                     skip.addEventListener('click', () => tour.destroy());
 
-                    popover.progress.after(skip);
+                    popover.footer.prepend(skip);
                 },
                 onDestroyed: () => $wire.finish(),
             });
