@@ -12,9 +12,12 @@ use App\Mcp\Tools\DeletePortfolioTool;
 use App\Mcp\Tools\DeleteTransactionTool;
 use App\Mcp\Tools\GetAuthenticatedUserTool;
 use App\Mcp\Tools\ListAlertsTool;
+use App\Mcp\Tools\ListDividendsTool;
 use App\Mcp\Tools\ListHoldingsTool;
 use App\Mcp\Tools\ListNotificationsTool;
+use App\Mcp\Tools\ListPortfolioPerformanceTool;
 use App\Mcp\Tools\ListPortfoliosTool;
+use App\Mcp\Tools\ListSplitsTool;
 use App\Mcp\Tools\ListTransactionsTool;
 use App\Mcp\Tools\MarkNotificationsReadTool;
 use App\Mcp\Tools\ShowAlertTool;
@@ -34,7 +37,7 @@ use Laravel\Mcp\Server\Tool;
 
 #[Name('Investbrain Server')]
 #[Version('0.0.1')]
-#[Instructions('Manage Investbrain portfolios, transactions, and holdings, look up market data, read the notification bell, and manage price, portfolio, and AI watch alerts. All tools operate on behalf of the authenticated user and only expose data they have access to.')]
+#[Instructions('Manage Investbrain portfolios, transactions, and holdings, read dividends received, stock splits, and portfolio performance history, look up market data, read the notification bell, and manage price, portfolio, and AI watch alerts. All tools operate on behalf of the authenticated user and only expose data they have access to.')]
 class InvestbrainServer extends Server
 {
     /**
@@ -50,6 +53,7 @@ class InvestbrainServer extends Server
         ShowPortfolioTool::class,
         UpdatePortfolioTool::class,
         DeletePortfolioTool::class,
+        ListPortfolioPerformanceTool::class,
 
         ListTransactionsTool::class,
         CreateTransactionTool::class,
@@ -60,6 +64,9 @@ class InvestbrainServer extends Server
         ListHoldingsTool::class,
         ShowHoldingTool::class,
         UpdateHoldingTool::class,
+
+        ListDividendsTool::class,
+        ListSplitsTool::class,
 
         ShowMarketDataTool::class,
 

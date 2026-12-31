@@ -23,6 +23,14 @@
       "description": ""
     },
     {
+      "name": "Dividends",
+      "description": ""
+    },
+    {
+      "name": "Splits",
+      "description": ""
+    },
+    {
       "name": "Market Data",
       "description": ""
     },
@@ -268,6 +276,86 @@
           }
         }
       }
+    },
+    "/portfolio/{id}/performance": {
+      "get": {
+        "tags": [
+          "Portfolios"
+        ],
+        "summary": "Retrieve a portfolio's daily performance history",
+        "description": "One entry per day since the portfolio's first transaction, with amounts in your display currency. Days are recorded on weekdays.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/itemsPerPage"
+          },
+          {
+            "$ref": "#/components/parameters/performanceSort"
+          },
+          {
+            "$ref": "#/components/parameters/performanceFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The portfolio's performance, one entry per day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Paginated"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PortfolioPerformance"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Unique ID of the portfolio",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ]
     },
     "/transaction": {
       "get": {
@@ -666,6 +754,130 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFoundError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/dividend": {
+      "get": {
+        "tags": [
+          "Dividends"
+        ],
+        "summary": "Retrieve a paginated list of dividends your portfolios received",
+        "description": "One entry per portfolio, symbol, and payment date. Dividends paid while a portfolio owned no shares are left out.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/itemsPerPage"
+          },
+          {
+            "$ref": "#/components/parameters/dividendSort"
+          },
+          {
+            "$ref": "#/components/parameters/dividendFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of dividends matching the provided filter criteria",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Paginated"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Dividend"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/split": {
+      "get": {
+        "tags": [
+          "Splits"
+        ],
+        "summary": "Retrieve a paginated list of stock splits of symbols you owned",
+        "description": "Only splits that happened on or after your first transaction for the symbol are listed.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/itemsPerPage"
+          },
+          {
+            "$ref": "#/components/parameters/splitSort"
+          },
+          {
+            "$ref": "#/components/parameters/splitFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of splits matching the provided filter criteria",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Paginated"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Split"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthenticatedError"
           },
           "422": {
             "$ref": "#/components/responses/ValidationError"
@@ -1348,6 +1560,134 @@
             "readOnly": true
           }
         }
+      },
+      "Dividend": {
+        "type": "object",
+        "description": "A dividend one of your portfolios received. There is one entry per portfolio, symbol, and payment date.",
+        "properties": {
+          "portfolio_id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "symbol": {
+            "type": "string",
+            "example": "AAPL",
+            "readOnly": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD",
+            "readOnly": true,
+            "description": "Currency the dividend is paid in"
+          },
+          "dividend_amount": {
+            "type": "number",
+            "format": "float",
+            "example": 0.26,
+            "readOnly": true,
+            "description": "Dividend paid per share"
+          },
+          "shares_owned": {
+            "type": "number",
+            "format": "float",
+            "example": 10,
+            "readOnly": true,
+            "description": "Shares the portfolio owned on the payment date"
+          },
+          "total_received": {
+            "type": "number",
+            "format": "float",
+            "example": 2.6,
+            "readOnly": true,
+            "description": "`dividend_amount` multiplied by `shares_owned`, in the dividend's own currency (see `currency`), not your display currency."
+          }
+        }
+      },
+      "Split": {
+        "type": "object",
+        "description": "A stock split of a symbol you owned at the time.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "symbol": {
+            "type": "string",
+            "example": "AAPL",
+            "readOnly": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "split_amount": {
+            "type": "number",
+            "format": "float",
+            "example": 4,
+            "readOnly": true,
+            "description": "New shares for each old share: `4` is a 4-for-1 split, `0.1` is a 1-for-10 reverse split."
+          }
+        }
+      },
+      "PortfolioPerformance": {
+        "type": "object",
+        "description": "A portfolio's totals at the end of one day, in your display currency.",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD",
+            "readOnly": true,
+            "description": "Your display currency, which every amount in this entry is converted to"
+          },
+          "total_market_value": {
+            "type": "number",
+            "format": "float",
+            "example": 9072.36,
+            "readOnly": true,
+            "description": "What the portfolio's holdings were worth that day"
+          },
+          "total_cost_basis": {
+            "type": "number",
+            "format": "float",
+            "example": 1194.6,
+            "readOnly": true,
+            "description": "What the shares held that day cost"
+          },
+          "total_market_gain": {
+            "type": "number",
+            "format": "float",
+            "example": 7877.76,
+            "readOnly": true,
+            "description": "`total_market_value` less `total_cost_basis`"
+          },
+          "realized_gain_dollars": {
+            "type": "number",
+            "format": "float",
+            "example": 120.5,
+            "readOnly": true,
+            "description": "Gains from sales up to that day"
+          },
+          "total_dividends_earned": {
+            "type": "number",
+            "format": "float",
+            "example": 14.2,
+            "readOnly": true,
+            "description": "Dividends received up to that day"
+          }
+        }
       }
     },
     "responses": {
@@ -1650,6 +1990,155 @@
           "maxLength": 255
         },
         "description": "Case-insensitive partial match against `symbol`"
+      },
+      "dividendSort": {
+        "in": "query",
+        "name": "sort",
+        "style": "form",
+        "explode": false,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "date",
+              "-date",
+              "symbol",
+              "-symbol",
+              "total_received",
+              "-total_received"
+            ]
+          }
+        },
+        "description": "Comma-separated columns to sort by. Prefix a column with `-` to sort it in descending order. Unsupported columns return a 422 validation error. Without `sort`, the newest dividends come first."
+      },
+      "dividendFilter": {
+        "in": "query",
+        "name": "filter",
+        "style": "deepObject",
+        "explode": true,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "symbol": {
+              "type": "string",
+              "example": "AAPL"
+            },
+            "portfolio_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "date_from": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-01-01",
+              "description": "Only dividends paid on or after this date. Takes a single date, not a list."
+            },
+            "date_to": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-31",
+              "description": "Only dividends paid on or before this date. Takes a single date, not a list."
+            }
+          }
+        },
+        "description": "Filter the results using `filter[name]=value`. Separate multiple values with commas to match any of them (e.g. `filter[symbol]=AAPL,MSFT`). Unsupported filter names return a 422 validation error."
+      },
+      "splitSort": {
+        "in": "query",
+        "name": "sort",
+        "style": "form",
+        "explode": false,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "date",
+              "-date",
+              "symbol",
+              "-symbol"
+            ]
+          }
+        },
+        "description": "Comma-separated columns to sort by. Prefix a column with `-` to sort it in descending order. Unsupported columns return a 422 validation error. Without `sort`, the newest splits come first."
+      },
+      "splitFilter": {
+        "in": "query",
+        "name": "filter",
+        "style": "deepObject",
+        "explode": true,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "symbol": {
+              "type": "string",
+              "example": "AAPL"
+            },
+            "portfolio_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Only splits of symbols this portfolio owned at the time. Takes a single portfolio, not a list."
+            },
+            "date_from": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-01-01",
+              "description": "Only splits on or after this date. Takes a single date, not a list."
+            },
+            "date_to": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-31",
+              "description": "Only splits on or before this date. Takes a single date, not a list."
+            }
+          }
+        },
+        "description": "Filter the results using `filter[name]=value`. Separate multiple values with commas to match any of them (e.g. `filter[symbol]=AAPL,MSFT`). Unsupported filter names return a 422 validation error."
+      },
+      "performanceSort": {
+        "in": "query",
+        "name": "sort",
+        "style": "form",
+        "explode": false,
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "date",
+              "-date"
+            ]
+          }
+        },
+        "description": "Use `date` for the oldest day first. Without `sort`, the newest day comes first."
+      },
+      "performanceFilter": {
+        "in": "query",
+        "name": "filter",
+        "style": "deepObject",
+        "explode": true,
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "date_from": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-01-01",
+              "description": "Only days on or after this date. Takes a single date, not a list."
+            },
+            "date_to": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-31",
+              "description": "Only days on or before this date. Takes a single date, not a list."
+            }
+          }
+        },
+        "description": "Filter the results using `filter[name]=value`. Unsupported filter names return a 422 validation error."
       }
     }
   },

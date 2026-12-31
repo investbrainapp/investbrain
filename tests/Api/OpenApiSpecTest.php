@@ -32,6 +32,8 @@ class OpenApiSpecTest extends ApiTestCase
             'portfolios' => ['/portfolio', 'api.portfolio.index'],
             'transactions' => ['/transaction', 'api.transaction.index'],
             'holdings' => ['/holding', 'api.holding.index'],
+            'dividends' => ['/dividend', 'api.dividend.index'],
+            'splits' => ['/split', 'api.split.index'],
         ];
     }
 
