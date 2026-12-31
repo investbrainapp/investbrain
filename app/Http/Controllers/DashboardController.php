@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Holding;
+use App\Support\OnboardingTour;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -12,8 +13,16 @@ class DashboardController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Request $request)
+    public function show(Request $request, OnboardingTour $tour)
     {
+        // new users are offered the tour once; it then runs here after they choose to start it
+        $tourIsRunning = $request->session()->has(OnboardingTour::SESSION_KEY);
+        $offerTour = $tour->shouldBeOffered($request->user());
+
+        if ($offerTour) {
+            $tour->markAsSeen($request->user());
+        }
+
         // the top performers list shows each holding's market data and portfolio
         $user = $request->user()->load(['portfolios', 'holdings.market_data', 'holdings.portfolio']);
 
@@ -37,6 +46,6 @@ class DashboardController extends Controller
             }
         );
 
-        return view('dashboard', compact('user', 'metrics', 'recentTransactions'));
+        return view('dashboard', compact('user', 'metrics', 'recentTransactions', 'offerTour', 'tourIsRunning'));
     }
 }

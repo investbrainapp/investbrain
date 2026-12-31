@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\MarketData;
+use App\Models\Portfolio;
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Throwable;
+
+/**
+ * The tour of key features a new user is offered once, on their first visit to the dashboard.
+ *
+ * A user with no portfolio tours a sample portfolio, which is removed when the tour ends.
+ */
+class OnboardingTour
+{
+    /**
+     * User option holding when the tour was offered.
+     */
+    public const SEEN_OPTION = 'onboarding_tour_seen_at';
+
+    /**
+     * User option holding the ID of the sample portfolio, while the tour is running.
+     */
+    public const SAMPLE_OPTION = 'sample_portfolio_id';
+
+    /**
+     * Flashed to the session so the dashboard runs the tour after the sample portfolio is created.
+     */
+    public const SESSION_KEY = 'onboarding_tour';
+
+    /**
+     * What the sample portfolio buys: shares, how many months ago, and the cost as a fraction of today's price.
+     *
+     * @var array<string, array{quantity: int, months_ago: int, cost: float}>
+     */
+    private const SAMPLE_HOLDINGS = [
+        'AAPL' => ['quantity' => 10, 'months_ago' => 9, 'cost' => 0.82],
+        'MSFT' => ['quantity' => 5, 'months_ago' => 6, 'cost' => 0.91],
+        'VTI' => ['quantity' => 8, 'months_ago' => 3, 'cost' => 0.96],
+    ];
+
+    public function shouldBeOffered(User $user): bool
+    {
+        return is_null(Arr::get($user->options, self::SEEN_OPTION));
+    }
+
+    public function markAsSeen(User $user): void
+    {
+        $user->setOption(self::SEEN_OPTION, now()->toIso8601String())->save();
+    }
+
+    public function samplePortfolio(User $user): ?Portfolio
+    {
+        $id = Arr::get($user->options, self::SAMPLE_OPTION);
+
+        return $id ? Portfolio::find($id) : null;
+    }
+
+    /**
+     * Creates a sample portfolio with a few holdings and their performance history.
+     * Returns null, leaving nothing behind, when the holdings can't be priced.
+     */
+    public function createSamplePortfolio(User $user): ?Portfolio
+    {
+        try {
+            $portfolio = DB::transaction(function () use ($user) {
+                Portfolio::$owner_id = $user->id;
+
+                $portfolio = Portfolio::create([
+                    'title' => __('Sample portfolio'),
+                    'notes' => __('A few example holdings for the tour. This portfolio is removed when the tour ends.'),
+                ]);
+
+                foreach (self::SAMPLE_HOLDINGS as $symbol => $holding) {
+                    $price = MarketData::getMarketData($symbol)->market_value;
+
+                    if (! $price) {
+                        throw new RuntimeException("The sample portfolio can't be priced: no market value for {$symbol}.");
+                    }
+
+                    Transaction::create([
+                        'portfolio_id' => $portfolio->id,
+                        'symbol' => $symbol,
+                        'transaction_type' => 'BUY',
+                        'quantity' => $holding['quantity'],
+                        'cost_basis' => round($price * $holding['cost'], 2),
+                        'date' => now()->subMonths($holding['months_ago'])->toDateString(),
+                    ]);
+                }
+
+                // the chart reads the daily history, which is otherwise filled in later by a queued job
+                $portfolio->syncDailyChanges();
+
+                return $portfolio;
+            });
+        } catch (Throwable $exception) {
+            report($exception);
+
+            $portfolio = null;
+        } finally {
+            Portfolio::$owner_id = null;
+        }
+
+        if ($portfolio) {
+            $user->setOption(self::SAMPLE_OPTION, $portfolio->id)->save();
+        }
+
+        $this->forgetCachedFigures($user);
+
+        return $portfolio;
+    }
+
+    /**
+     * Removes the user's sample portfolio, if they have one. Returns whether there was one to remove.
+     */
+    public function removeSamplePortfolio(User $user): bool
+    {
+        if (! Arr::has($user->options ?? [], self::SAMPLE_OPTION)) {
+            return false;
+        }
+
+        $this->samplePortfolio($user)?->delete();
+
+        $user->options = Arr::except($user->options, self::SAMPLE_OPTION);
+        $user->save();
+
+        $this->forgetCachedFigures($user);
+
+        return true;
+    }
+
+    /**
+     * The dashboard caches its figures and chart for a few seconds, which would outlive the sample portfolio.
+     */
+    private function forgetCachedFigures(User $user): void
+    {
+        cache()->tags(['metrics-'.$user->id])->flush();
+
+        foreach (['1M', '3M', 'YTD', '1Y', '3Y', 'ALL'] as $scope) {
+            cache()->forget('graph-'.$scope.'-'.$user->id);
+        }
+    }
+}

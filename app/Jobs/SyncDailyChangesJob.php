@@ -34,6 +34,13 @@ class SyncDailyChangesJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
      */
     public $uniqueFor = 3600;
 
+    /**
+     * A portfolio deleted before its sync runs, such as the tour's sample portfolio, has nothing to sync.
+     *
+     * @var bool
+     */
+    public $deleteWhenMissingModels = true;
+
     public function __construct(
         public Portfolio $portfolio
     ) {
