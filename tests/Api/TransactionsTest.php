@@ -85,6 +85,22 @@ class TransactionsTest extends ApiTestCase
             ->assertJsonPath('data.1.symbol', 'AAPL');
     }
 
+    public function test_can_filter_transactions_by_a_range_of_dates()
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy()->symbol('AAPL')->date('2024-01-10')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('GOOG')->date('2024-02-10')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('AMZN')->date('2024-03-10')->portfolio($this->portfolio->id)->create();
+
+        $this->getJson(route('api.transaction.index', ['filter' => ['date_from' => '2024-02-10', 'date_to' => '2024-02-29']]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.symbol', 'GOOG');
+
+        $this->getJson(route('api.transaction.index', ['filter' => ['date_from' => 'last week']]))
+            ->assertUnprocessable();
+    }
+
     public function test_can_filter_transactions_by_the_symbols_trading_currency()
     {
         $this->actingAs($this->user);
@@ -171,7 +187,7 @@ class TransactionsTest extends ApiTestCase
             ->getJson(route('api.transaction.index', ['filter' => ['cost_basis' => '100']]));
 
         $response->assertUnprocessable()
-            ->assertJsonValidationErrors(['filter' => 'The filter field may only contain: symbol, portfolio_id, transaction_type, currency, split, reinvested_dividend.']);
+            ->assertJsonValidationErrors(['filter' => 'The filter field may only contain: symbol, portfolio_id, transaction_type, currency, split, reinvested_dividend, date_from, date_to.']);
     }
 
     public function test_rejects_search_that_is_not_a_string()

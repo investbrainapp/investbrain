@@ -66,6 +66,7 @@ class MarketDataTest extends ApiTestCase
             ->getJson(route('api.market-data.show', ['symbol' => 'MSFT']))
             ->assertOk()
             ->assertJsonPath('symbol', 'MSFT')
+            ->assertJsonPath('currency', 'USD')
             ->assertJsonPath('market_value', 230.19);
     }
 
