@@ -53,6 +53,29 @@ class OnboardingTourTest extends TestCase
         $this->assertGreaterThan(0, $sample->daily_change()->count());
     }
 
+    public function test_a_sample_portfolio_is_made_without_calling_the_provider_once_its_data_is_loaded(): void
+    {
+        $this->travelTo(now()->setTime(9, 0));
+        $this->artisan('refresh:sample-data')->assertSuccessful();
+
+        // later the same day, well past the quote refresh interval
+        $this->travelTo(now()->setTime(15, 0));
+
+        $provider = Mockery::mock(MarketDataInterface::class);
+        $provider->shouldNotReceive('quote');
+        $provider->shouldNotReceive('history');
+        $this->app->instance(MarketDataInterface::class, $provider);
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('This sample portfolio has a few holdings');
+
+        $sample = $this->user->portfolios()->sole();
+
+        $this->assertEqualsCanonicalizing(['AAPL', 'MSFT', 'VTI'], $sample->holdings()->pluck('symbol')->all());
+        $this->assertGreaterThan(0, $sample->daily_change()->count());
+    }
+
     public function test_registering_queues_a_sample_portfolio_for_the_new_user(): void
     {
         Queue::fake();

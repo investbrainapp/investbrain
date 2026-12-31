@@ -20,6 +20,9 @@ use Throwable;
  *
  * A user with no portfolio tours a sample portfolio, which is removed when the tour ends. The sample
  * is made in the background when the account is created, or on the dashboard if it isn't ready by then.
+ *
+ * The sample's market data is loaded ahead of time, when the app starts and then daily, so making a
+ * sample doesn't normally call the market data provider.
  */
 class OnboardingTour
 {
@@ -62,6 +65,26 @@ class OnboardingTour
     }
 
     /**
+     * Stores the quotes and close history the sample portfolio is built from. What is already stored
+     * is reused; quotes older than the usual refresh interval are only fetched again when asked.
+     */
+    public function loadSampleMarketData(bool $refreshQuotes = false): void
+    {
+        foreach (self::SAMPLE_HOLDINGS as $symbol => $holding) {
+            if ($refreshQuotes || ! MarketData::whereKey($symbol)->exists()) {
+                MarketData::getMarketData($symbol);
+            }
+
+            MarketData::preloadHistory($symbol, $this->sampleBuyDate($holding['months_ago']));
+        }
+    }
+
+    private function sampleBuyDate(int $monthsAgo): string
+    {
+        return now()->subMonths($monthsAgo)->toDateString();
+    }
+
+    /**
      * Makes sure a user who is due the tour and has no portfolio has a sample portfolio, and returns it.
      * Returns null when they need none or it can't be made.
      *
@@ -96,6 +119,9 @@ class OnboardingTour
     public function createSamplePortfolio(User $user): ?Portfolio
     {
         try {
+            // a no-op when the data was loaded ahead of time
+            $this->loadSampleMarketData();
+
             $portfolio = DB::transaction(function () use ($user) {
                 Portfolio::$owner_id = $user->id;
 
@@ -105,7 +131,7 @@ class OnboardingTour
                 ]);
 
                 foreach (self::SAMPLE_HOLDINGS as $symbol => $holding) {
-                    $price = MarketData::getMarketData($symbol)->market_value;
+                    $price = MarketData::find($symbol)?->market_value;
 
                     if (! $price) {
                         throw new RuntimeException("The sample portfolio can't be priced: no market value for {$symbol}.");
@@ -117,7 +143,7 @@ class OnboardingTour
                         'transaction_type' => 'BUY',
                         'quantity' => $holding['quantity'],
                         'cost_basis' => round($price * $holding['cost'], 2),
-                        'date' => now()->subMonths($holding['months_ago'])->toDateString(),
+                        'date' => $this->sampleBuyDate($holding['months_ago']),
                     ]);
                 }
 
