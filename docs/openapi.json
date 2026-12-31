@@ -953,6 +953,48 @@
               }
             ]
           },
+          "totals": {
+            "type": "object",
+            "readOnly": true,
+            "description": "Totals across the portfolio's holdings, converted to your display currency.",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "example": "USD",
+                "description": "Your display currency"
+              },
+              "total_cost_basis": {
+                "type": "number",
+                "format": "float",
+                "example": 1194.6,
+                "description": "What the shares currently held cost"
+              },
+              "total_market_value": {
+                "type": "number",
+                "format": "float",
+                "example": 9072.36,
+                "description": "What the holdings are worth at the latest prices"
+              },
+              "total_market_gain_dollars": {
+                "type": "number",
+                "format": "float",
+                "example": 7877.76,
+                "description": "`total_market_value` less `total_cost_basis`"
+              },
+              "realized_gain_dollars": {
+                "type": "number",
+                "format": "float",
+                "example": 120.5,
+                "description": "Gains from sales"
+              },
+              "total_dividends_earned": {
+                "type": "number",
+                "format": "float",
+                "example": 14.2,
+                "description": "Dividends received"
+              }
+            }
+          },
           "transactions": {
             "type": "array",
             "readOnly": true,
