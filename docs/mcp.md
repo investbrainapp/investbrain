@@ -132,6 +132,7 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | `get-current-user` | Read | Your profile, display currency, and locale | none |
 | `list-portfolios` | Read | Your portfolios, ordered by title, with owners, totals, transactions, and holdings | `page`, `items_per_page` |
 | `show-portfolio` | Read | One portfolio, with its totals, transactions, and holdings | `portfolio_id` |
+| `list-portfolio-performance` | Read | One portfolio's daily history, newest day first: market value, cost basis, gains, and dividends earned, in your display currency | `portfolio_id`, `date_from`, `date_to`, `page`, `items_per_page` |
 | `create-portfolio` | Write | Create a portfolio | `title` (5 to 255 characters), `notes`, `wishlist` |
 | `update-portfolio` | Write | Update a portfolio | `portfolio_id`, plus any of `title`, `notes`, `wishlist` |
 | `delete-portfolio` | Destructive | Permanently delete a portfolio and everything in it | `portfolio_id` |
@@ -143,6 +144,8 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | `list-holdings` | Read | Your holdings across all portfolios, ordered by symbol, or by market value or gain with `sort` | `portfolio_id`, `symbol`, `sort`, `page`, `items_per_page` |
 | `show-holding` | Read | One holding | `portfolio_id`, `symbol` |
 | `update-holding` | Write | Change holding options | `portfolio_id`, `symbol`, `reinvest_dividends` |
+| `list-dividends` | Read | Dividends your portfolios received, newest first, with shares owned and the amount received | `portfolio_id`, `symbol`, `date_from`, `date_to`, `page`, `items_per_page` |
+| `list-splits` | Read | Stock splits of symbols you owned at the time, newest first | `portfolio_id`, `symbol`, `date_from`, `date_to`, `page`, `items_per_page` |
 | `show-market-data` | Read | Price, currency, market cap, dividend yield, and other data for a symbol | `symbol` |
 | `list-notifications` | Read | Notifications in your notification bell, newest first | `unread_only`, `page`, `items_per_page` |
 | `mark-notifications-read` | Write | Mark notifications as read | `notification_ids`, or `all` |
@@ -152,7 +155,7 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | `update-alert` | Write | Change an alert or turn it on or off | `alert_id`, `enabled`, and any field `create-alert` takes except `type` |
 | `delete-alert` | Destructive | Permanently delete an alert and its history | `alert_id` |
 
-List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](api.md#openapi-specification). A holding's market value and gains are in that holding's own currency, not your display currency.
+List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](api.md#openapi-specification). The alert and notification tools have no REST equivalent; they are only available here and in the app. A holding's market value and gains are in that holding's own currency, not your display currency.
 
 ## Revoking access
 
