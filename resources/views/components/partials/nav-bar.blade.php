@@ -104,7 +104,7 @@ new class extends Component
             <div class="ml-3 w-8 hidden sm:block md:hidden"> <x-ui.logo /> </div>
         </div>
     
-        <div>
+        <div data-tour="search">
             <x-ui.button 
                 @click.stop="$dispatch('toggle-spotlight')"
                 class="btn-sm btn-ghost bg-base-300 flex-1 justify-start md:flex-none border-none"
@@ -130,6 +130,7 @@ new class extends Component
 
         <div class="flex flex-0 items-center gap-4">
 
+            <div data-tour="notifications">
             <x-ui.dropdown id="notifications">
                 <x-slot:trigger>
                     <x-ui.button
@@ -202,6 +203,7 @@ new class extends Component
                     </li>
                 </div>
             </x-ui.dropdown>
+            </div>
 
             <x-ui.button 
                 title="{{ __('Documentation') }}"

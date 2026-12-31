@@ -114,6 +114,15 @@ class Dividend extends Model
     }
 
     /**
+     * The dividends each of the signed-in user's portfolios received, one row per portfolio, symbol and date
+     */
+    public function scopeMyDividends(Builder $query): Builder
+    {
+        return $query->withSharesOwned()
+            ->whereIn('transactions.portfolio_id', Portfolio::idsForUser(auth()->id()));
+    }
+
+    /**
      * Grab new dividend data
      */
     public static function refreshDividendData(string $symbol): void

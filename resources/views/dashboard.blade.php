@@ -2,11 +2,17 @@
 
         <x-ui.toolbar title="{{ __('Dashboard') }}"></x-ui.toolbar>
     
-        @livewire('portfolio-performance-chart', [
-            'name' => 'dashboard'
-        ])
+        @if ($runTour)
+            @livewire('partials.onboarding-tour')
+        @endif
 
-        <div class="grid sm:grid-cols-5 gap-5">
+        <div data-tour="chart">
+            @livewire('portfolio-performance-chart', [
+                'name' => 'dashboard'
+            ])
+        </div>
+
+        <div class="grid sm:grid-cols-5 gap-5" data-tour="figures">
             <x-ui.card dense="true" sub-title="{{ __('Market Gain/Loss') }}" class="col-span-5 sm:col-span-1">
                 <div class="font-black text-xl"> {{ Number::currency($metrics->get('total_market_gain_dollars', 0)) }} </div>
             </x-ui.card>
@@ -31,7 +37,7 @@
 
         <div class="mt-6 grid md:grid-cols-7 gap-5">
 
-            <x-ui.card title="{{ __('My portfolios') }}" class="md:col-span-4">
+            <x-ui.card title="{{ __('My portfolios') }}" class="md:col-span-4" data-tour="portfolios">
 
                 @if ($user->portfolios->isEmpty())
                     <div class="flex justify-center items-center h-[100px] mb-8">

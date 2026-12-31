@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('show-portfolio')]
-#[Description('Get a single portfolio by its ID.')]
+#[Description('Get a single portfolio by its ID, with its totals in the user\'s display currency, transactions and holdings.')]
 #[IsReadOnly]
 class ShowPortfolioTool extends Tool
 {

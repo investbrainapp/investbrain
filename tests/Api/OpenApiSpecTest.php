@@ -32,6 +32,8 @@ class OpenApiSpecTest extends ApiTestCase
             'portfolios' => ['/portfolio', 'api.portfolio.index'],
             'transactions' => ['/transaction', 'api.transaction.index'],
             'holdings' => ['/holding', 'api.holding.index'],
+            'dividends' => ['/dividend', 'api.dividend.index'],
+            'splits' => ['/split', 'api.split.index'],
         ];
     }
 
@@ -201,6 +203,7 @@ class OpenApiSpecTest extends ApiTestCase
         return match (true) {
             ($schema['type'] ?? null) === 'boolean' => 'true',
             ($schema['format'] ?? null) === 'uuid' => (string) Str::uuid(),
+            ($schema['format'] ?? null) === 'date' => '2026-01-01',
             isset($schema['enum']) => (string) $schema['enum'][0],
             default => 'AAPL',
         };

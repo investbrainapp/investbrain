@@ -30,6 +30,13 @@ class Portfolio extends Model
 
     public static ?string $owner_id = null;
 
+    /**
+     * The portfolio's totals in the signed-in user's display currency, once worked out
+     *
+     * @var array{currency: string, total_cost_basis: float, total_market_value: float, total_market_gain_dollars: float, realized_gain_dollars: float, total_dividends_earned: float}|null
+     */
+    protected ?array $totals = null;
+
     protected static function boot()
     {
         parent::boot();
@@ -87,6 +94,53 @@ class Portfolio extends Model
         return DB::table('portfolio_user')
             ->select('portfolio_user.portfolio_id')
             ->where('portfolio_user.user_id', $userId);
+    }
+
+    /**
+     * Works out the totals of several portfolios with one query, ready for totals() to return
+     *
+     * @param  iterable<int, Portfolio>  $portfolios
+     */
+    public static function loadTotals(iterable $portfolios): void
+    {
+        $portfolios = collect($portfolios);
+
+        $holdings = $portfolios->isEmpty()
+            ? collect()
+            : Holding::query()
+                ->whereIn('holdings.portfolio_id', $portfolios->pluck('id'))
+                ->withPortfolioMetrics()
+                ->get()
+                ->groupBy('portfolio_id');
+
+        $currency = auth()->user()->getCurrency();
+
+        $portfolios->each(function (Portfolio $portfolio) use ($holdings, $currency) {
+            $metrics = $holdings->get($portfolio->id, collect());
+
+            $portfolio->totals = [
+                'currency' => $currency,
+                'total_cost_basis' => (float) $metrics->sum('total_cost_basis'),
+                'total_market_value' => (float) $metrics->sum('total_market_value'),
+                'total_market_gain_dollars' => (float) $metrics->sum('total_market_gain_dollars'),
+                'realized_gain_dollars' => (float) $metrics->sum('realized_gain_dollars'),
+                'total_dividends_earned' => (float) $metrics->sum('total_dividends_earned'),
+            ];
+        });
+    }
+
+    /**
+     * Cost basis, market value, gains and dividends across the portfolio's holdings, in the signed-in user's display currency
+     *
+     * @return array{currency: string, total_cost_basis: float, total_market_value: float, total_market_gain_dollars: float, realized_gain_dollars: float, total_dividends_earned: float}
+     */
+    public function totals(): array
+    {
+        if (is_null($this->totals)) {
+            self::loadTotals([$this]);
+        }
+
+        return $this->totals;
     }
 
     /**
@@ -189,7 +243,8 @@ class Portfolio extends Model
             );
 
             $daily_performance = $holding->dailyPerformance($holding->first_transaction_date, now());
-            $all_history = app(MarketDataInterface::class)->history($holding->symbol, $holding->first_transaction_date, now());
+            $all_history = MarketData::preloadedHistory($holding->symbol, $holding->first_transaction_date)
+                ?? app(MarketDataInterface::class)->history($holding->symbol, $holding->first_transaction_date, now());
 
             $holding_performance = [];
 

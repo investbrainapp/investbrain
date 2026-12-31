@@ -37,10 +37,37 @@ class HoldingsTest extends ApiTestCase
             ->getJson(route('api.holding.index', ['page' => 1, 'itemsPerPage' => 5]))
             ->assertOk()
             ->assertJsonStructure([
-                'data' => [['id', 'symbol', 'portfolio_id', 'total_market_value', 'dividends_earned']],
+                'data' => [['id', 'symbol', 'portfolio_id', 'total_market_value', 'market_gain_dollars', 'market_gain_percent', 'dividends_earned']],
                 'meta' => ['current_page', 'last_page', 'total'],
                 'links' => ['first', 'last', 'prev', 'next'],
             ]);
+    }
+
+    public function test_listed_holdings_include_performance_values()
+    {
+        $this->actingAs($this->user);
+
+        Transaction::factory()->buy(10)->costBasis(150)->symbol('AAPL')->create();
+
+        // the fake market data provider prices every symbol at 230.19
+        $this->getJson(route('api.holding.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.total_market_value', 2301.9)
+            ->assertJsonPath('data.0.market_gain_dollars', 801.9)
+            ->assertJsonPath('data.0.market_gain_percent', 53.46);
+    }
+
+    public function test_can_sort_holdings_by_market_value()
+    {
+        $this->actingAs($this->user);
+
+        Transaction::factory()->buy(1)->symbol('AAPL')->create();
+        Transaction::factory()->buy(3)->symbol('GOOG')->create();
+        Transaction::factory()->buy(2)->symbol('MSFT')->create();
+
+        $this->getJson(route('api.holding.index', ['sort' => '-total_market_value']))
+            ->assertOk()
+            ->assertJsonPath('data.*.symbol', ['GOOG', 'MSFT', 'AAPL']);
     }
 
     public function test_cannot_list_others_holdings()

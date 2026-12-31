@@ -472,6 +472,7 @@ Add `--help` to any command to see its options.
 | `refresh:dividend-data` | Refresh dividend data and recalculate dividends earned. `--force` refreshes every holding, `--user=<id>` limits it to one user. |
 | `refresh:split-data` | Refresh split data and adjust the quantity and prices of earlier transactions for new splits, including reverse splits. `--force` refreshes every holding. |
 | `refresh:currency-data` | Download the latest exchange rates. |
+| `refresh:sample-data` | Load market data for the [welcome tour](getting-started.md#the-welcome-tour)'s sample portfolio ahead of time. Runs when the container starts and then daily. |
 | `capture:daily-change` | Capture today's snapshot for every portfolio now. |
 | `sync:daily-change <portfolio_id>` | Rebuild a portfolio's entire daily history from market data. Useful for filling gaps in charts. Resource intensive. `--force` skips the confirmation. |
 | `sync:holdings` | Recalculate every holding from its transactions and dividends. `--user=<id>` limits it to one user. |

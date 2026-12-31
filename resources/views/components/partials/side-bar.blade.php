@@ -80,7 +80,7 @@ new class extends Component
             
             <x-ui.menu-item icon="o-document-plus" title="{{ __('Create Portfolio') }}" link="{{ route('portfolio.create') }}" class="font-medium text-md" />
 
-            <x-ui.menu-item icon="o-banknotes" title="{{ __('Transactions') }}" link="{{ route('transaction.index') }}" class="font-medium text-md" />
+            <x-ui.menu-item icon="o-banknotes" title="{{ __('Transactions') }}" link="{{ route('transaction.index') }}" class="font-medium text-md" data-tour="transactions" />
 
             <x-ui.menu-item icon="o-bell-alert" title="{{ __('Alerts') }}" link="{{ route('alerts.index') }}" class="font-medium text-md" />
        
@@ -91,7 +91,7 @@ new class extends Component
             $user = auth()->user();
         @endphp
 
-        <x-ui.list-item :item="$user" avatar="profile_photo_url" value="name" sub-value="email" no-separator no-hover class="rounded mb-2">
+        <x-ui.list-item :item="$user" avatar="profile_photo_url" value="name" sub-value="email" no-separator no-hover class="rounded mb-2" data-tour="account-menu">
             <x-slot:actions>
                 <x-ui.dropdown>
                     <x-slot:trigger>

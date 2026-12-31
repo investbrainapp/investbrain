@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Api;
 
+use App\Models\CurrencyRate;
 use App\Models\Portfolio;
 use App\Models\Transaction;
 use App\Models\User;
@@ -146,6 +147,69 @@ class PortfoliosTest extends ApiTestCase
             ->getJson(route('api.portfolio.show', $portfolio))
             ->assertOk()
             ->assertJsonStructure(['id', 'title', 'owner']);
+    }
+
+    public function test_showing_a_portfolio_includes_its_holdings()
+    {
+        $this->actingAs($this->user);
+        $portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy(10)->costBasis(150)->symbol('AAPL')->portfolio($portfolio->id)->create();
+
+        $this->getJson(route('api.portfolio.show', $portfolio))
+            ->assertOk()
+            ->assertJsonCount(1, 'holdings')
+            ->assertJsonPath('holdings.0.symbol', 'AAPL')
+            ->assertJsonPath('holdings.0.total_market_value', 2301.9);
+    }
+
+    public function test_portfolios_include_totals_in_the_display_currency()
+    {
+        $this->actingAs($this->user);
+
+        $portfolio = Portfolio::factory()->create(['title' => 'Alpha']);
+        $empty_portfolio = Portfolio::factory()->create(['title' => 'Bravo']);
+        Transaction::factory()->buy(10)->costBasis(150)->symbol('AAPL')->portfolio($portfolio->id)->create();
+        Transaction::factory()->buy(5)->costBasis(100)->symbol('GOOG')->portfolio($portfolio->id)->create();
+
+        // the fake market data provider prices every symbol at 230.19
+        $expected = [
+            'currency' => 'USD',
+            'total_cost_basis' => 2000,
+            'total_market_value' => 3452.85,
+            'total_market_gain_dollars' => 1452.85,
+            'realized_gain_dollars' => 0,
+            'total_dividends_earned' => 0,
+        ];
+
+        $shown = $this->getJson(route('api.portfolio.show', ['portfolio' => $portfolio->id]))->assertOk();
+        $listed = $this->getJson(route('api.portfolio.index', ['sort' => 'title']))->assertOk();
+
+        foreach ($expected as $key => $value) {
+            $this->assertEqualsWithDelta($value, $shown->json("totals.{$key}"), 0.0001);
+            $this->assertEqualsWithDelta($value, $listed->json("data.0.totals.{$key}"), 0.0001);
+        }
+
+        $listed->assertJsonPath('data.1.id', $empty_portfolio->id)
+            ->assertJsonPath('data.1.totals.total_market_value', 0);
+    }
+
+    public function test_portfolio_totals_are_converted_to_the_display_currency()
+    {
+        $this->actingAs($this->user);
+        $portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy(10)->costBasis(150)->symbol('AAPL')->portfolio($portfolio->id)->create();
+
+        CurrencyRate::insert(['currency' => 'EUR', 'rate' => 0.5, 'date' => now()->toDateString()]);
+
+        $this->user->options = array_merge($this->user->options ?? [], ['display_currency' => 'EUR']);
+        $this->user->save();
+
+        // the fake market data provider prices every symbol at 230.19 US dollars
+        $response = $this->getJson(route('api.portfolio.show', ['portfolio' => $portfolio->id]))
+            ->assertOk()
+            ->assertJsonPath('totals.currency', 'EUR');
+
+        $this->assertEqualsWithDelta(1150.95, $response->json('totals.total_market_value'), 0.0001);
     }
 
     public function test_cannot_show_nonexistent_portfolio()
