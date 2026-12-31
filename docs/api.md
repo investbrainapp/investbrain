@@ -2,6 +2,8 @@
 
 Investbrain has a JSON REST API for reading and managing your portfolios, transactions, and holdings, reading the dividends you received, stock splits, and each portfolio's performance history, looking up market data, and exporting a backup of your account. Use it to build scripts, sync data from a brokerage, feed a spreadsheet, or integrate with other tools.
 
+[Alerts](alerts.md) and the notification bell are not part of the REST API. This is intentional: manage them in the app or through the [MCP server](mcp.md#available-tools), and use an alert's email or webhook delivery to be told when it fires.
+
 ## Creating an API token
 
 The API authenticates with personal access tokens.

@@ -155,7 +155,7 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | `update-alert` | Write | Change an alert or turn it on or off | `alert_id`, `enabled`, and any field `create-alert` takes except `type` |
 | `delete-alert` | Destructive | Permanently delete an alert and its history | `alert_id` |
 
-List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](api.md#openapi-specification). A holding's market value and gains are in that holding's own currency, not your display currency.
+List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](api.md#openapi-specification). The alert and notification tools have no REST equivalent; they are only available here and in the app. A holding's market value and gains are in that holding's own currency, not your display currency.
 
 ## Revoking access
 
