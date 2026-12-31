@@ -1,6 +1,8 @@
 # REST API
 
-Investbrain has a JSON REST API for reading and managing your portfolios, transactions, and holdings, looking up market data, and exporting a backup of your account. Use it to build scripts, sync data from a brokerage, feed a spreadsheet, or integrate with other tools.
+Investbrain has a JSON REST API for reading and managing your portfolios, transactions, and holdings, reading the dividends you received, stock splits, and each portfolio's performance history, looking up market data, and exporting a backup of your account. Use it to build scripts, sync data from a brokerage, feed a spreadsheet, or integrate with other tools.
+
+[Alerts](alerts.md) and the notification bell are not part of the REST API. This is intentional: manage them in the app or through the [MCP server](mcp.md#available-tools), and use an alert's email or webhook delivery to be told when it fires.
 
 ## Creating an API token
 
@@ -69,14 +71,14 @@ Single records are returned as a plain JSON object. Lists are wrapped in `data` 
 
 ## Pagination, sorting, filtering, and search
 
-The three list endpoints (`GET /portfolio`, `GET /transaction`, and `GET /holding`) share the same query parameters.
+The list endpoints (`GET /portfolio`, `GET /transaction`, `GET /holding`, `GET /dividend`, `GET /split`, and `GET /portfolio/{id}/performance`) share the same query parameters. The last three don't take `search`.
 
 | Parameter | Example | Description |
 | --- | --- | --- |
 | `page` | `page=2` | Page number, starting at 1. |
 | `itemsPerPage` | `itemsPerPage=50` | Results per page. Default 15, maximum 100. |
 | `sort` | `sort=-date,symbol` | Comma-separated columns. Prefix with `-` for descending. |
-| `filter[<name>]` | `filter[symbol]=AAPL,MSFT` | Exact match. Separate values with commas to match any of them. For true/false filters, use `true`/`false` or `1`/`0`. `GET /transaction` also takes `filter[date_from]` and `filter[date_to]` (`YYYY-MM-DD`) for a range of dates. |
+| `filter[<name>]` | `filter[symbol]=AAPL,MSFT` | Exact match. Separate values with commas to match any of them. For true/false filters, use `true`/`false` or `1`/`0`. `GET /transaction`, `GET /dividend`, `GET /split`, and `GET /portfolio/{id}/performance` also take `filter[date_from]` and `filter[date_to]` (`YYYY-MM-DD`) for a range of dates. |
 | `search` | `search=apple` | Case-insensitive partial match on the endpoint's search columns. |
 
 Using a sort or filter that isn't supported for that endpoint returns a `422` validation error listing the allowed values.
@@ -106,6 +108,24 @@ List responses look like this (`links` and `meta` are shortened here):
 ```
 
 The `links` keep your other query parameters, so you can follow `next` until it's `null` to read every page.
+
+## Dividends, splits, and performance history
+
+Three read-only endpoints cover what has happened to your portfolios over time. Each returns the newest entries first unless you pass `sort`.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /dividend` | The dividends your portfolios received: one entry per portfolio, symbol, and payment date, with the dividend per share, the shares owned that day, and the total received. Amounts are in the dividend's own currency. Dividends paid while a portfolio owned no shares are left out. Filter by `symbol`, `portfolio_id`, `date_from`, and `date_to`. |
+| `GET /split` | Stock splits of symbols you owned at the time, with `split_amount` as the new shares for each old share (`4` is a 4-for-1 split, `0.1` is a 1-for-10 reverse split). Filter by `symbol`, `portfolio_id`, `date_from`, and `date_to`. |
+| `GET /portfolio/{id}/performance` | One entry per weekday since the portfolio's first transaction: market value, cost basis, unrealized gain, realized gain, and dividends earned up to that day, converted to your display currency. Filter by `date_from` and `date_to`. |
+
+For example, to read a portfolio's performance for the first quarter, oldest day first:
+
+```bash
+curl "https://<your-investbrain-host>/api/portfolio/<portfolio-id>/performance?filter[date_from]=2026-01-01&filter[date_to]=2026-03-31&sort=date&itemsPerPage=100" \
+  -H "Authorization: Bearer <your-token>" \
+  -H "Accept: application/json"
+```
 
 ## Exporting a backup
 

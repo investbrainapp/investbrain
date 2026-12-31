@@ -11,8 +11,11 @@ use App\Mcp\Tools\CreateTransactionTool;
 use App\Mcp\Tools\DeletePortfolioTool;
 use App\Mcp\Tools\DeleteTransactionTool;
 use App\Mcp\Tools\GetAuthenticatedUserTool;
+use App\Mcp\Tools\ListDividendsTool;
 use App\Mcp\Tools\ListHoldingsTool;
+use App\Mcp\Tools\ListPortfolioPerformanceTool;
 use App\Mcp\Tools\ListPortfoliosTool;
+use App\Mcp\Tools\ListSplitsTool;
 use App\Mcp\Tools\ListTransactionsTool;
 use App\Mcp\Tools\ShowHoldingTool;
 use App\Mcp\Tools\ShowMarketDataTool;
@@ -21,8 +24,10 @@ use App\Mcp\Tools\ShowTransactionTool;
 use App\Mcp\Tools\UpdateHoldingTool;
 use App\Mcp\Tools\UpdatePortfolioTool;
 use App\Mcp\Tools\UpdateTransactionTool;
+use App\Models\Dividend;
 use App\Models\Holding;
 use App\Models\Portfolio;
+use App\Models\Split;
 use App\Models\Transaction;
 use App\Models\User;
 use Database\Seeders\CurrencySeeder;
@@ -369,6 +374,92 @@ class InvestbrainServerTest extends TestCase
         $list([])->assertSee('"total":3');
         $list(['portfolio_id' => $this->portfolio->id])->assertSee('"total":2');
         $list(['symbol' => 'goog'])->assertSee('"total":1')->assertSee('"symbol":"GOOG"');
+    }
+
+    public function test_can_list_dividends_received(): void
+    {
+        $this->actingAs($this->user);
+        $other_portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy(10)->yearsAgo()->symbol('ACME')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy(10)->yearsAgo()->symbol('AAPL')->portfolio($other_portfolio->id)->create();
+
+        // the fake market data provider pays 0.95, 1.89 and 2.11 a share over the last year
+        Dividend::refreshDividendData('ACME');
+        Dividend::refreshDividendData('AAPL');
+
+        $list = fn (array $arguments) => InvestbrainServer::actingAs($this->user)->tool(ListDividendsTool::class, $arguments)->assertOk();
+
+        $list([])->assertSee('"total":6');
+        $list(['portfolio_id' => $this->portfolio->id, 'items_per_page' => 1])
+            ->assertSee('"total":3')
+            ->assertSee('"symbol":"ACME"')
+            ->assertSee('"dividend_amount":2.11')
+            ->assertSee('"shares_owned":10');
+        $list(['symbol' => 'aapl', 'date_to' => now()->subMonths(8)->toDateString()])
+            ->assertSee('"total":1')
+            ->assertSee('"dividend_amount":0.95');
+    }
+
+    public function test_cannot_list_others_dividends(): void
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy()->yearsAgo()->symbol('ACME')->portfolio($this->portfolio->id)->create();
+        Dividend::refreshDividendData('ACME');
+
+        InvestbrainServer::actingAs(User::factory()->create())
+            ->tool(ListDividendsTool::class, [])
+            ->assertOk()
+            ->assertSee('"total":0');
+    }
+
+    public function test_can_list_splits_of_symbols_owned_at_the_time(): void
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy()->yearsAgo()->symbol('ACME')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->lastMonth()->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+
+        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(6), 'split_amount' => 10]);
+        Split::create(['symbol' => 'AAPL', 'date' => now()->subMonths(6), 'split_amount' => 4]);
+
+        InvestbrainServer::actingAs($this->user)
+            ->tool(ListSplitsTool::class, [])
+            ->assertOk()
+            ->assertSee('"total":1')
+            ->assertSee('"symbol":"ACME"')
+            ->assertSee('"split_amount":10');
+
+        InvestbrainServer::actingAs($this->user)
+            ->tool(ListSplitsTool::class, ['date_from' => now()->subMonths(3)->toDateString()])
+            ->assertOk()
+            ->assertSee('"total":0');
+    }
+
+    public function test_can_list_portfolio_performance(): void
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy(10)->costBasis(150)->lastMonth()->symbol('ACME')->portfolio($this->portfolio->id)->create();
+        $this->portfolio->syncDailyChanges();
+
+        $days = $this->portfolio->daily_change()->orderByDesc('date')->pluck('date');
+
+        InvestbrainServer::actingAs($this->user)
+            ->tool(ListPortfolioPerformanceTool::class, ['portfolio_id' => $this->portfolio->id, 'items_per_page' => 1])
+            ->assertOk()
+            ->assertSee('"total":'.$days->count())
+            ->assertSee('"date":"'.$days->first()->toDateString().'"')
+            ->assertSee('"total_cost_basis":1500');
+
+        InvestbrainServer::actingAs($this->user)
+            ->tool(ListPortfolioPerformanceTool::class, ['portfolio_id' => $this->portfolio->id, 'date_to' => $days->last()->toDateString()])
+            ->assertOk()
+            ->assertSee('"total":1');
+    }
+
+    public function test_cannot_list_performance_of_others_portfolios(): void
+    {
+        InvestbrainServer::actingAs(User::factory()->create())
+            ->tool(ListPortfolioPerformanceTool::class, ['portfolio_id' => $this->portfolio->id])
+            ->assertHasErrors();
     }
 
     public function test_can_show_holding(): void
