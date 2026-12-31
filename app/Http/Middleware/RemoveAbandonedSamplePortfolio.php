@@ -21,7 +21,7 @@ class RemoveAbandonedSamplePortfolio
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethod('GET') && $request->user() && ! $request->session()->has(OnboardingTour::SESSION_KEY)) {
+        if ($request->isMethod('GET') && $request->user()) {
             $this->tour->removeSamplePortfolio($request->user());
         }
 

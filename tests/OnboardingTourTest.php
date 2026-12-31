@@ -8,7 +8,6 @@ use App\Interfaces\MarketData\MarketDataInterface;
 use App\Models\Portfolio;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Support\OnboardingTour;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Mockery;
@@ -27,65 +26,49 @@ class OnboardingTourTest extends TestCase
         $this->actingAs($this->user = User::factory()->create());
     }
 
-    public function test_a_new_user_is_offered_the_tour_only_once(): void
+    public function test_a_new_user_gets_the_tour_only_once(): void
     {
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Want a quick tour of the key features?');
+            ->assertSee('Skip tour');
 
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertDontSee('Want a quick tour of the key features?');
+            ->assertDontSee('Skip tour');
     }
 
-    public function test_being_offered_the_tour_creates_nothing(): void
+    public function test_a_user_without_a_portfolio_tours_a_sample_portfolio(): void
     {
-        $this->get(route('dashboard'))->assertOk();
-
-        $this->assertSame(0, Portfolio::count());
-    }
-
-    public function test_starting_the_tour_without_a_portfolio_shows_a_sample_portfolio(): void
-    {
-        $this->get(route('dashboard'))->assertSee('Want a quick tour of the key features?');
-
-        Livewire::test('partials.onboarding-tour')
-            ->call('start')
-            ->assertReturned(true)
-            ->assertRedirect(route('dashboard'));
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Sample portfolio')
+            ->assertSee('This sample portfolio has a few holdings');
 
         $sample = $this->user->portfolios()->sole();
 
         $this->assertSame('Sample portfolio', $sample->title);
         $this->assertEqualsCanonicalizing(['AAPL', 'MSFT', 'VTI'], $sample->holdings()->pluck('symbol')->all());
         $this->assertGreaterThan(0, $sample->daily_change()->count());
-
-        // the dashboard the user is sent back to runs the tour on the sample
-        $this->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee('Sample portfolio')
-            ->assertSee('This sample portfolio has a few holdings')
-            ->assertDontSee('Want a quick tour of the key features?');
     }
 
-    public function test_starting_the_tour_with_a_portfolio_uses_it_instead_of_a_sample(): void
+    public function test_a_user_with_a_portfolio_tours_it_instead_of_a_sample(): void
     {
         $portfolio = Portfolio::factory()->create();
 
-        Livewire::test('partials.onboarding-tour')
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Skip tour')
             ->assertSee('Open one to see its holdings')
-            ->call('start')
-            ->assertReturned(false)
-            ->assertNoRedirect();
+            ->assertDontSee('Sample portfolio');
 
         $this->assertSame([$portfolio->id], $this->user->portfolios()->pluck('portfolios.id')->all());
     }
 
-    public function test_finishing_the_tour_removes_the_sample_portfolio(): void
+    public function test_finishing_or_skipping_the_tour_removes_the_sample_portfolio(): void
     {
-        Livewire::test('partials.onboarding-tour')->call('start');
+        $this->get(route('dashboard'))->assertSee('Sample portfolio');
 
-        Livewire::test('partials.onboarding-tour', ['running' => true])
+        Livewire::test('partials.onboarding-tour')
             ->call('finish')
             ->assertRedirect(route('dashboard'));
 
@@ -94,6 +77,7 @@ class OnboardingTourTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertOk()
+            ->assertDontSee('Skip tour')
             ->assertSee('Create your first portfolio!');
     }
 
@@ -101,7 +85,7 @@ class OnboardingTourTest extends TestCase
     {
         $portfolio = Portfolio::factory()->create();
 
-        Livewire::test('partials.onboarding-tour', ['running' => true])
+        Livewire::test('partials.onboarding-tour')
             ->call('finish')
             ->assertNoRedirect();
 
@@ -110,11 +94,9 @@ class OnboardingTourTest extends TestCase
 
     public function test_an_abandoned_sample_portfolio_is_removed_on_the_next_page_load(): void
     {
-        // the tour was started, then the user left without finishing it
-        app(OnboardingTour::class)->createSamplePortfolio($this->user);
+        $this->get(route('dashboard'))->assertSee('Sample portfolio');
 
-        $this->assertSame(1, Portfolio::count());
-
+        // the user left without finishing the tour
         $this->get(route('transaction.index'))->assertOk();
 
         $this->assertSame(0, Portfolio::count());
@@ -126,10 +108,10 @@ class OnboardingTourTest extends TestCase
         $provider->shouldReceive('quote')->andThrow(new RuntimeException('No market data'));
         $this->app->instance(MarketDataInterface::class, $provider);
 
-        Livewire::test('partials.onboarding-tour')
-            ->call('start')
-            ->assertReturned(false)
-            ->assertNoRedirect();
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Skip tour')
+            ->assertSee('Create your first portfolio!');
 
         $this->assertSame(0, Portfolio::count());
     }

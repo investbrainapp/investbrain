@@ -14,7 +14,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * The tour of key features a new user is offered once, on their first visit to the dashboard.
+ * The tour of key features a new user gets once, on their first visit to the dashboard.
  *
  * A user with no portfolio tours a sample portfolio, which is removed when the tour ends.
  */
@@ -29,11 +29,6 @@ class OnboardingTour
      * User option holding the ID of the sample portfolio, while the tour is running.
      */
     public const SAMPLE_OPTION = 'sample_portfolio_id';
-
-    /**
-     * Flashed to the session so the dashboard runs the tour after the sample portfolio is created.
-     */
-    public const SESSION_KEY = 'onboarding_tour';
 
     /**
      * What the sample portfolio buys: shares, how many months ago, and the cost as a fraction of today's price.

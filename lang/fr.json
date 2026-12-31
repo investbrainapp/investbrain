@@ -619,8 +619,5 @@
     "Next": "Suivant",
     "Back": "Retour",
     "Done": "Terminé",
-    "Welcome to :app": "Bienvenue sur :app",
-    "Want a quick tour of the key features? It takes about a minute.": "Envie d'une visite rapide des fonctions principales ? Elle dure environ une minute.",
-    "Skip": "Passer",
-    "Start the tour": "Commencer la visite"
+    "Skip tour": "Passer la visite"
 }

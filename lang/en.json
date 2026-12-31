@@ -619,8 +619,5 @@
     "Next": "Next",
     "Back": "Back",
     "Done": "Done",
-    "Welcome to :app": "Welcome to :app",
-    "Want a quick tour of the key features? It takes about a minute.": "Want a quick tour of the key features? It takes about a minute.",
-    "Skip": "Skip",
-    "Start the tour": "Start the tour"
+    "Skip tour": "Skip tour"
 }

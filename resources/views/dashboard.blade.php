@@ -2,8 +2,8 @@
 
         <x-ui.toolbar title="{{ __('Dashboard') }}"></x-ui.toolbar>
     
-        @if ($offerTour || $tourIsRunning)
-            @livewire('partials.onboarding-tour', ['running' => $tourIsRunning])
+        @if ($runTour)
+            @livewire('partials.onboarding-tour')
         @endif
 
         <div data-tour="chart">

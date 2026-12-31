@@ -256,3 +256,13 @@
 .driver-popover.onboarding-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--color-base-100); }
 .driver-popover.onboarding-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--color-base-100); }
 .driver-popover.onboarding-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--color-base-100); }
+
+.driver-popover.onboarding-tour .driver-popover-footer button.onboarding-tour-skip {
+  background-color: transparent;
+  color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+  text-decoration: underline;
+  margin-left: 0.5rem;
+  margin-right: auto;
+  padding-left: 0;
+  padding-right: 0;
+}

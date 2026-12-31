@@ -2,19 +2,10 @@
 
 use App\Support\OnboardingTour;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Locked;
 use Livewire\Volt\Component;
 
 new class extends Component
 {
-    // props
-
-    /**
-     * Whether the tour starts as soon as the page loads, instead of asking first.
-     */
-    #[Locked]
-    public bool $running = false;
-
     // methods
 
     /**
@@ -85,7 +76,7 @@ new class extends Component
     /**
      * The text of the tour's buttons and its progress counter, whose placeholders Driver.js fills in.
      *
-     * @return array{progress: string, next: string, back: string, done: string}
+     * @return array{progress: string, next: string, back: string, done: string, skip: string}
      */
     #[Computed]
     public function labels(): array
@@ -95,26 +86,8 @@ new class extends Component
             'next' => __('Next'),
             'back' => __('Back'),
             'done' => __('Done'),
+            'skip' => __('Skip tour'),
         ];
-    }
-
-    /**
-     * Starts the tour. A user with no portfolio gets a sample one first, and the dashboard reloads to show it.
-     * Returns whether the page is reloading.
-     */
-    public function start(OnboardingTour $tour): bool
-    {
-        $user = auth()->user();
-
-        if ($user->portfolios()->exists() || is_null($tour->createSamplePortfolio($user))) {
-            return false;
-        }
-
-        session()->flash(OnboardingTour::SESSION_KEY, true);
-
-        $this->redirectRoute('dashboard');
-
-        return true;
     }
 
     /**
@@ -130,25 +103,8 @@ new class extends Component
 
 <div
     x-data="{
-        asking: {{ Js::from(! $running) }},
-        starting: false,
         steps: {{ Js::from($this->steps) }},
         labels: {{ Js::from($this->labels) }},
-
-        async start() {
-            this.starting = true;
-
-            if (await $wire.start()) {
-                return;
-            }
-
-            this.asking = false;
-            this.run();
-        },
-
-        skip() {
-            this.asking = false;
-        },
 
         async run() {
             const { driver } = await window.loadDriver();
@@ -161,7 +117,7 @@ new class extends Component
                 return box && box.width > 0 && box.right > 0 && box.left < window.innerWidth;
             };
 
-            driver({
+            const tour = driver({
                 showProgress: true,
                 progressText: this.labels.progress,
                 nextBtnText: this.labels.next,
@@ -172,38 +128,26 @@ new class extends Component
                     ...(visible(step.element) ? { element: step.element } : {}),
                     popover: { title: step.title, description: step.description },
                 })),
+                // every stop but the last offers a way out, next to the progress counter
+                onPopoverRender: (popover, { state }) => {
+                    if (state.activeIndex === this.steps.length - 1) {
+                        return;
+                    }
+
+                    const skip = document.createElement('button');
+                    skip.type = 'button';
+                    skip.className = 'onboarding-tour-skip';
+                    skip.dataset.test = 'skip-tour';
+                    skip.innerText = this.labels.skip;
+                    skip.addEventListener('click', () => tour.destroy());
+
+                    popover.progress.after(skip);
+                },
                 onDestroyed: () => $wire.finish(),
-            }).drive();
+            });
+
+            tour.drive();
         },
     }"
-    x-init="if (! asking) { $nextTick(() => run()) }"
->
-    @unless ($running)
-    <template x-teleport="body">
-        <div
-            class="modal modal-open"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="onboarding-tour-title"
-            x-show="asking"
-            x-cloak
-            @keydown.escape.window="if (asking && ! starting) { skip() }"
-        >
-            <div class="modal-box">
-                <h3 id="onboarding-tour-title" class="text-lg font-bold">{{ __('Welcome to :app', ['app' => config('app.name')]) }}</h3>
-
-                <p class="py-4">{{ __('Want a quick tour of the key features? It takes about a minute.') }}</p>
-
-                <div class="modal-action">
-                    <button type="button" class="btn btn-ghost" data-test="skip-tour" @click="skip()" :disabled="starting">{{ __('Skip') }}</button>
-
-                    <button type="button" class="btn btn-primary" data-test="start-tour" @click="start()" :disabled="starting">
-                        <span class="loading loading-spinner loading-sm" x-show="starting" x-cloak></span>
-                        {{ __('Start the tour') }}
-                    </button>
-                </div>
-            </div>
-        </div>
-    </template>
-    @endunless
-</div>
+    x-init="$nextTick(() => run())"
+></div>

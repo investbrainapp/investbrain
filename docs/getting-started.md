@@ -27,7 +27,7 @@ A brand new account shows two shortcuts: **Import / Export Data** and **Create y
 
 ### The welcome tour
 
-The first time you open the dashboard, Investbrain offers a short tour of the key features. You can skip it, and it is only offered once.
+The first time you open the dashboard, Investbrain walks you through its key features. Every step has a **Skip tour** link, and the tour only runs once.
 
 If you don't have a portfolio yet, the tour shows a **sample portfolio** with a few example holdings so the chart and summary cards have something to display. The sample is removed automatically when the tour ends, when you close it early, or the next time you load a page if you leave part-way through. If you already have access to a portfolio, for example because someone invited you to theirs, the tour uses it and creates no sample data.
 
