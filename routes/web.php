@@ -12,13 +12,14 @@ use App\Http\Controllers\InvitedOnboardingController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\UserProfileController;
+use App\Http\Middleware\RemoveAbandonedSamplePortfolio;
 use App\Support\Spotlight;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
 
-Route::middleware(['auth', 'web'])->group(function () {
+Route::middleware(['auth', 'web', RemoveAbandonedSamplePortfolio::class])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'show'])->name('dashboard');
 

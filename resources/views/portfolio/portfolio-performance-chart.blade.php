@@ -191,7 +191,7 @@ new #[Lazy] class extends Component
             
             <h2 class="text-xl mb-2 md:mb-0 md:mr-4">{{ __('Performance') }}</h2>
 
-            <div id="chart-legend-{{ $name }}" class="flex space-between whitespace-nowrap mb-2 md:mb-0"></div>
+            <div id="chart-legend-{{ $name }}" class="flex flex-wrap space-between whitespace-nowrap mb-2 md:mb-0"></div>
             
         </div>
         

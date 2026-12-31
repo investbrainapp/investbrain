@@ -131,6 +131,9 @@ echo $(php artisan event:clear)
 echo $(php artisan route:cache)
 echo $(php artisan event:cache)
 
+# Load market data for the welcome tour's sample portfolio in the background, so startup doesn't wait on it
+su -s /bin/sh www-data -c "php artisan refresh:sample-data" > /dev/null 2>&1 &
+
 echo -e "\n====================== Spinning up Supervisor daemon...  ====================== \n"
 
 exec supervisord -c /etc/supervisor/conf.d/supervisord.conf

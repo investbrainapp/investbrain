@@ -189,7 +189,8 @@ class Portfolio extends Model
             );
 
             $daily_performance = $holding->dailyPerformance($holding->first_transaction_date, now());
-            $all_history = app(MarketDataInterface::class)->history($holding->symbol, $holding->first_transaction_date, now());
+            $all_history = MarketData::preloadedHistory($holding->symbol, $holding->first_transaction_date)
+                ?? app(MarketDataInterface::class)->history($holding->symbol, $holding->first_transaction_date, now());
 
             $holding_performance = [];
 

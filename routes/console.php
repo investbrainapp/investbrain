@@ -7,6 +7,7 @@ use App\Console\Commands\EvaluateAiWatches;
 use App\Console\Commands\RefreshCurrencyData;
 use App\Console\Commands\RefreshDividendData;
 use App\Console\Commands\RefreshMarketData;
+use App\Console\Commands\RefreshSampleData;
 use App\Console\Commands\RefreshSplitData;
 use App\Console\Commands\SyncHoldingData;
 use Illuminate\Database\Console\PruneCommand;
@@ -55,3 +56,8 @@ Schedule::command(RefreshCurrencyData::class)->daily();
  * Prunes old records from prunable models (e.g. market data provider failures)
  */
 Schedule::command(PruneCommand::class)->daily();
+
+/**
+ * Loads market data for the welcome tour's sample portfolio, so new users don't wait on the data provider
+ */
+Schedule::command(RefreshSampleData::class)->daily();
