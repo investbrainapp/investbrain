@@ -76,7 +76,7 @@ The three list endpoints (`GET /portfolio`, `GET /transaction`, and `GET /holdin
 | `page` | `page=2` | Page number, starting at 1. |
 | `itemsPerPage` | `itemsPerPage=50` | Results per page. Default 15, maximum 100. |
 | `sort` | `sort=-date,symbol` | Comma-separated columns. Prefix with `-` for descending. |
-| `filter[<name>]` | `filter[symbol]=AAPL,MSFT` | Exact match. Separate values with commas to match any of them. For true/false filters, use `true`/`false` or `1`/`0`. |
+| `filter[<name>]` | `filter[symbol]=AAPL,MSFT` | Exact match. Separate values with commas to match any of them. For true/false filters, use `true`/`false` or `1`/`0`. `GET /transaction` also takes `filter[date_from]` and `filter[date_to]` (`YYYY-MM-DD`) for a range of dates. |
 | `search` | `search=apple` | Case-insensitive partial match on the endpoint's search columns. |
 
 Using a sort or filter that isn't supported for that endpoint returns a `422` validation error listing the allowed values.

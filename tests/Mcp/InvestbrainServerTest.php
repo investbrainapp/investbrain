@@ -97,6 +97,17 @@ class InvestbrainServerTest extends TestCase
             ->assertSee('"id":"'.$this->portfolio->id.'"');
     }
 
+    public function test_show_portfolio_includes_its_holdings(): void
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy(10)->costBasis(150)->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+
+        InvestbrainServer::actingAs($this->user)
+            ->tool(ShowPortfolioTool::class, ['portfolio_id' => $this->portfolio->id])
+            ->assertOk()
+            ->assertSee('"total_market_value":2301.9');
+    }
+
     public function test_show_portfolio_returns_error_when_not_found(): void
     {
         InvestbrainServer::actingAs($this->user)
@@ -170,6 +181,39 @@ class InvestbrainServerTest extends TestCase
             ->tool(ListTransactionsTool::class, [])
             ->assertOk()
             ->assertSee('"total":3');
+    }
+
+    public function test_can_narrow_listed_transactions(): void
+    {
+        $this->actingAs($this->user);
+        $other_portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy()->symbol('AAPL')->date('2024-01-10')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('GOOG')->date('2024-02-10')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('AAPL')->date('2024-03-10')->portfolio($other_portfolio->id)->create();
+
+        $list = fn (array $arguments) => InvestbrainServer::actingAs($this->user)->tool(ListTransactionsTool::class, $arguments)->assertOk();
+
+        $list(['portfolio_id' => $this->portfolio->id])->assertSee('"total":2');
+        $list(['symbol' => 'aapl'])->assertSee('"total":2');
+        $list(['portfolio_id' => $this->portfolio->id, 'symbol' => 'AAPL'])->assertSee('"total":1');
+        $list(['transaction_type' => 'SELL'])->assertSee('"total":0');
+        $list(['date_from' => '2024-02-01', 'date_to' => '2024-02-29'])->assertSee('"total":1')->assertSee('"symbol":"GOOG"');
+    }
+
+    public function test_listed_transactions_are_newest_first_on_every_page(): void
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy()->symbol('AAPL')->date('2024-01-10')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('GOOG')->date('2024-03-10')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('AMZN')->date('2024-02-10')->portfolio($this->portfolio->id)->create();
+
+        $page = fn (int $page) => InvestbrainServer::actingAs($this->user)
+            ->tool(ListTransactionsTool::class, ['page' => $page, 'items_per_page' => 1])
+            ->assertOk();
+
+        $page(1)->assertSee('"symbol":"GOOG"');
+        $page(2)->assertSee('"symbol":"AMZN"');
+        $page(3)->assertSee('"symbol":"AAPL"');
     }
 
     public function test_can_create_transaction(): void
@@ -297,6 +341,21 @@ class InvestbrainServerTest extends TestCase
             ->assertSee('"market_gain_percent":53.4');
     }
 
+    public function test_can_narrow_listed_holdings(): void
+    {
+        $this->actingAs($this->user);
+        $other_portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy()->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('GOOG')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy()->symbol('AAPL')->portfolio($other_portfolio->id)->create();
+
+        $list = fn (array $arguments) => InvestbrainServer::actingAs($this->user)->tool(ListHoldingsTool::class, $arguments)->assertOk();
+
+        $list([])->assertSee('"total":3');
+        $list(['portfolio_id' => $this->portfolio->id])->assertSee('"total":2');
+        $list(['symbol' => 'goog'])->assertSee('"total":1')->assertSee('"symbol":"GOOG"');
+    }
+
     public function test_can_show_holding(): void
     {
         $this->actingAs($this->user);
@@ -378,7 +437,8 @@ class InvestbrainServerTest extends TestCase
         InvestbrainServer::actingAs($this->user)
             ->tool(ShowMarketDataTool::class, ['symbol' => 'AAPL'])
             ->assertOk()
-            ->assertSee('"symbol":"AAPL"');
+            ->assertSee('"symbol":"AAPL"')
+            ->assertSee('"currency":"USD"');
     }
 
     #[TestWith(['AA PL'])]
