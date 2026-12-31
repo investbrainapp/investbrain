@@ -19,6 +19,7 @@ class MarketDataResource extends JsonResource
         return [
             'symbol' => $this->symbol,
             'name' => $this->name,
+            'currency' => $this->currency,
             'market_value' => $this->market_value,
             'fifty_two_week_low' => $this->fifty_two_week_low,
             'fifty_two_week_high' => $this->fifty_two_week_high,

@@ -966,7 +966,7 @@
             "items": {
               "$ref": "#/components/schemas/Holding"
             },
-            "description": "Included in `GET /portfolio` list results only. Not returned when fetching, creating, or updating a single portfolio."
+            "description": "The portfolio's holdings, with their market value and gains."
           },
           "created_at": {
             "type": "string",
@@ -1165,6 +1165,12 @@
             "type": "string",
             "example": "Apple Inc.",
             "readOnly": true
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD",
+            "readOnly": true,
+            "description": "Currency the symbol trades in, which `market_value` and the other prices are in"
           },
           "market_value": {
             "type": "number",
@@ -1540,6 +1546,18 @@
             },
             "reinvested_dividend": {
               "type": "boolean"
+            },
+            "date_from": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-01-01",
+              "description": "Only transactions on or after this date. Takes a single date, not a list."
+            },
+            "date_to": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-31",
+              "description": "Only transactions on or before this date. Takes a single date, not a list."
             }
           }
         },

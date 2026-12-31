@@ -148,6 +148,19 @@ class PortfoliosTest extends ApiTestCase
             ->assertJsonStructure(['id', 'title', 'owner']);
     }
 
+    public function test_showing_a_portfolio_includes_its_holdings()
+    {
+        $this->actingAs($this->user);
+        $portfolio = Portfolio::factory()->create();
+        Transaction::factory()->buy(10)->costBasis(150)->symbol('AAPL')->portfolio($portfolio->id)->create();
+
+        $this->getJson(route('api.portfolio.show', $portfolio))
+            ->assertOk()
+            ->assertJsonCount(1, 'holdings')
+            ->assertJsonPath('holdings.0.symbol', 'AAPL')
+            ->assertJsonPath('holdings.0.total_market_value', 2301.9);
+    }
+
     public function test_cannot_show_nonexistent_portfolio()
     {
         $this->actingAs($this->user)

@@ -201,6 +201,7 @@ class OpenApiSpecTest extends ApiTestCase
         return match (true) {
             ($schema['type'] ?? null) === 'boolean' => 'true',
             ($schema['format'] ?? null) === 'uuid' => (string) Str::uuid(),
+            ($schema['format'] ?? null) === 'date' => '2026-01-01',
             isset($schema['enum']) => (string) $schema['enum'][0],
             default => 'AAPL',
         };
