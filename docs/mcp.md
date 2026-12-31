@@ -140,7 +140,7 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | `create-transaction` | Write | Record a buy or sell | `portfolio_id`, `symbol`, `transaction_type`, `date`, `quantity`, `currency`, `cost_basis` (buys), `sale_price` (sells) |
 | `update-transaction` | Write | Update a transaction | `transaction_id`, plus any transaction field |
 | `delete-transaction` | Destructive | Permanently delete a transaction | `transaction_id` |
-| `list-holdings` | Read | Your holdings across all portfolios, ordered by symbol | `portfolio_id`, `symbol`, `page`, `items_per_page` |
+| `list-holdings` | Read | Your holdings across all portfolios, ordered by symbol, or by market value or gain with `sort` | `portfolio_id`, `symbol`, `sort`, `page`, `items_per_page` |
 | `show-holding` | Read | One holding | `portfolio_id`, `symbol` |
 | `update-holding` | Write | Change holding options | `portfolio_id`, `symbol`, `reinvest_dividends` |
 | `show-market-data` | Read | Price, currency, market cap, dividend yield, and other data for a symbol | `symbol` |
@@ -152,7 +152,7 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | `update-alert` | Write | Change an alert or turn it on or off | `alert_id`, `enabled`, and any field `create-alert` takes except `type` |
 | `delete-alert` | Destructive | Permanently delete an alert and its history | `alert_id` |
 
-List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](api.md#openapi-specification).
+List tools return 15 items per page by default, up to 100. Responses use the same fields as the [REST API](api.md#openapi-specification). A holding's market value and gains are in that holding's own currency, not your display currency.
 
 ## Revoking access
 
