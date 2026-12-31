@@ -25,6 +25,7 @@ class PortfolioResource extends JsonResource
             'notes' => $this->notes,
             'wishlist' => $this->wishlist,
             'owner' => UserResource::make($this->owner),
+            'totals' => $this->resource->totals(),
             'transactions' => TransactionResource::collection($this->transactions),
             'holdings' => HoldingResource::collection($this->holdings),
             'created_at' => $this->created_at,

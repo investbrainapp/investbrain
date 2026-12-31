@@ -33,6 +33,8 @@ class PortfolioController extends ApiController
             ->paginate($this->itemsPerPage($request))
             ->withQueryString();
 
+        Portfolio::loadTotals($portfolios->items());
+
         return PortfolioResource::collection($portfolios);
     }
 

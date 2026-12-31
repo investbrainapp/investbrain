@@ -376,6 +376,21 @@ class InvestbrainServerTest extends TestCase
         $list(['symbol' => 'goog'])->assertSee('"total":1')->assertSee('"symbol":"GOOG"');
     }
 
+    public function test_portfolios_include_totals(): void
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy(10)->costBasis(150)->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+
+        // the fake market data provider prices every symbol at 230.19
+        foreach ([[ShowPortfolioTool::class, ['portfolio_id' => $this->portfolio->id]], [ListPortfoliosTool::class, []]] as [$tool, $arguments]) {
+            InvestbrainServer::actingAs($this->user)
+                ->tool($tool, $arguments)
+                ->assertOk()
+                ->assertSee('"totals":{"currency":"USD","total_cost_basis":1500')
+                ->assertSee('"total_market_value":2301.9');
+        }
+    }
+
     public function test_can_list_dividends_received(): void
     {
         $this->actingAs($this->user);

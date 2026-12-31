@@ -130,8 +130,8 @@ Most assistants ask for confirmation before using tools that change data. Read w
 | Tool | Type | Description | Inputs |
 | --- | --- | --- | --- |
 | `get-current-user` | Read | Your profile, display currency, and locale | none |
-| `list-portfolios` | Read | Your portfolios, ordered by title, with owners, transactions, and holdings | `page`, `items_per_page` |
-| `show-portfolio` | Read | One portfolio, with its transactions and holdings | `portfolio_id` |
+| `list-portfolios` | Read | Your portfolios, ordered by title, with owners, totals, transactions, and holdings | `page`, `items_per_page` |
+| `show-portfolio` | Read | One portfolio, with its totals, transactions, and holdings | `portfolio_id` |
 | `list-portfolio-performance` | Read | One portfolio's daily history, newest day first: market value, cost basis, gains, and dividends earned, in your display currency | `portfolio_id`, `date_from`, `date_to`, `page`, `items_per_page` |
 | `create-portfolio` | Write | Create a portfolio | `title` (5 to 255 characters), `notes`, `wishlist` |
 | `update-portfolio` | Write | Update a portfolio | `portfolio_id`, plus any of `title`, `notes`, `wishlist` |

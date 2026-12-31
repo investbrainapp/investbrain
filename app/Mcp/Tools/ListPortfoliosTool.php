@@ -15,7 +15,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list-portfolios')]
-#[Description('List the portfolios belonging to the authenticated user, ordered by title, each with its transactions and holdings.')]
+#[Description('List the portfolios belonging to the authenticated user, ordered by title, each with its totals in the user\'s display currency, transactions and holdings.')]
 #[IsReadOnly]
 class ListPortfoliosTool extends Tool
 {
@@ -34,6 +34,8 @@ class ListPortfoliosTool extends Tool
                 perPage: $validated['items_per_page'] ?? 15,
                 page: $validated['page'] ?? 1,
             );
+
+        Portfolio::loadTotals($paginator->items());
 
         return Response::text((string) json_encode([
             'data' => PortfolioResource::collection($paginator->items())->resolve(),
