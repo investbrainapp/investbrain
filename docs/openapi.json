@@ -1029,7 +1029,7 @@
             "type": "boolean",
             "example": false,
             "readOnly": true,
-            "description": "`true` for transactions Investbrain created to account for a stock split. Set automatically."
+            "description": "`true` for transactions that older versions of Investbrain created to account for a stock split. Splits now adjust the `quantity`, `cost_basis` and `sale_price` of earlier transactions instead, so this is `false` on anything new."
           },
           "reinvested_dividend": {
             "type": "boolean",

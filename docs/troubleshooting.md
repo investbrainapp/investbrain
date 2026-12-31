@@ -155,7 +155,7 @@ Your market data provider doesn't recognize the symbol. Check the format your pr
 
 ### Dividends or splits are missing
 
-Dividend data refreshes Monday, Wednesday, and Friday, and split data weekly. To refresh immediately:
+Dividend data refreshes Monday, Wednesday, and Friday, and split data daily. To refresh immediately:
 
 ```bash
 docker exec -it investbrain-app php artisan refresh:dividend-data --force
@@ -163,6 +163,16 @@ docker exec -it investbrain-app php artisan refresh:split-data --force
 ```
 
 Not every provider supplies dividend and split history. Yahoo Finance does.
+
+### A split was applied that didn't happen
+
+Market data providers occasionally report a split by mistake, or with the wrong date. Investbrain keeps track of which transactions each split adjusted, so it can be undone:
+
+```bash
+docker exec -it investbrain-app php artisan fix:revert-split <symbol> <YYYY-MM-DD>
+```
+
+This puts the quantity and prices of the affected transactions back, in every portfolio, and the split won't be applied again. The date is the one shown in the holding's **Splits** card.
 
 ### Holding totals look wrong
 

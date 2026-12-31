@@ -21,7 +21,7 @@ Here's where the app calls each method:
 | `exists()` | `SymbolValidationRule` | When someone enters a symbol that isn't already in the `market_data` table |
 | `quote()` | `MarketData::getMarketData()` | When a symbol's stored quote is older than `MARKET_DATA_REFRESH` minutes |
 | `dividends()` | `Dividend::refreshDividendData()` | Three times a week, and after imports |
-| `splits()` | `Split::refreshSplitData()` | Weekly |
+| `splits()` | `Split::refreshSplitData()` | Daily |
 | `history()` | `Portfolio::syncDailyChanges()` | When a portfolio's daily history is rebuilt (past-dated transactions, imports, `sync:daily-change`) |
 
 ## The interface

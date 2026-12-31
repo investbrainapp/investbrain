@@ -148,9 +148,8 @@ After an edit or delete, the affected holding (or holdings, if you changed the s
 
 ![The Transactions page with filters](images/user-guide-transactions-page.png) 
 
-The **Type** column shows **BUY** and **SELL**, plus two special labels for transactions Investbrain created for you:
+The **Type** column shows **BUY** and **SELL**, plus a special label for transactions Investbrain created for you:
 
-- **SPLIT** - shares added because of a [stock split](#stock-splits)
 - **REINVEST** - shares bought by [reinvesting a dividend](#reinvesting-dividends)
 
 ## Holdings
@@ -206,7 +205,16 @@ Reinvestment applies to dividends discovered after you turn the option on. It do
 
 ## Stock splits
 
-Investbrain checks for new stock splits once a week. When a split is found for a symbol you hold, a buy transaction is created for the extra shares (for a 1:4 split, owning 10 shares adds 30 shares at zero cost). These transactions are labeled **SPLIT**, and the split appears in the holding's **Splits** card.
+Investbrain checks for new stock splits every day. When a split is found for a symbol you hold, the transactions dated before the split are adjusted, the way most brokers do it. No new transaction is added. The quantity is multiplied by the split ratio and the price per share is divided by it, so the total you paid and any gains you realized stay the same.
+
+- **Forward split** - for a 1:4 split, a purchase of 10 shares at $200 becomes 40 shares at $50.
+- **Reverse split** - for a 10:1 reverse split, a purchase of 100 shares at $2 becomes 10 shares at $20. A fractional share left over is kept (15 shares become 1.5). If your broker paid you cash for the fraction instead, record that as a sale.
+
+The split appears in the holding's **Splits** card, and an adjusted transaction shows which splits it was adjusted for when you open it.
+
+**Enter transactions as your broker shows them today.** When you add or edit a transaction dated before a split that has already happened, Investbrain takes the numbers to be split-adjusted already and doesn't adjust them again. The transaction form reminds you when the date is before a split.
+
+If you upgraded from an older version, the zero-cost **SPLIT** transactions it created were folded into your earlier transactions automatically during the upgrade.
 
 ## Multiple currencies
 

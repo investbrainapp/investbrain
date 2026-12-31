@@ -470,12 +470,13 @@ Add `--help` to any command to see its options.
 | --- | --- |
 | `refresh:market-data` | Refresh prices for all open positions. `--force` ignores the refresh interval, `--user=<id>` limits it to one user's holdings. |
 | `refresh:dividend-data` | Refresh dividend data and recalculate dividends earned. `--force` refreshes every holding, `--user=<id>` limits it to one user. |
-| `refresh:split-data` | Refresh split data and create transactions for new splits. `--force` refreshes every holding. |
+| `refresh:split-data` | Refresh split data and adjust the quantity and prices of earlier transactions for new splits, including reverse splits. `--force` refreshes every holding. |
 | `refresh:currency-data` | Download the latest exchange rates. |
 | `capture:daily-change` | Capture today's snapshot for every portfolio now. |
 | `sync:daily-change <portfolio_id>` | Rebuild a portfolio's entire daily history from market data. Useful for filling gaps in charts. Resource intensive. `--force` skips the confirmation. |
 | `sync:holdings` | Recalculate every holding from its transactions and dividends. `--user=<id>` limits it to one user. |
 | `fix:admin` | Make the oldest account the admin when no admin is left, for example after the admin account was deleted. Does nothing if an admin already exists. |
+| `fix:revert-split <symbol> <date>` | Undo a split that your market data provider reported by mistake. Puts the affected transactions and dividends back to what they were, and keeps the split from being applied again. |
 | `fix:cost-basis-for-sales` | Recalculate the cost basis of sell transactions. `--portfolio=<id>` or `--user=<id>` limits the scope. |
 
 Find a portfolio's ID in the address bar of its page (`/portfolio/<id>`).

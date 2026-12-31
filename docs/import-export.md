@@ -67,11 +67,11 @@ After the import finishes, Investbrain refreshes dividends for the imported hold
 | Symbol | Required | The ticker as your market data provider lists it, such as `AAPL`, `BRK-B`, or `VOD.L`. |
 | Portfolio ID | Required | The ID of a portfolio in the Portfolios sheet of the same file, or in your account. |
 | Transaction Type | Required | `BUY` or `SELL`. |
-| Quantity | Required | Number of shares. Must be greater than zero, except on split rows (see [Stock splits](#stock-splits)). |
+| Quantity | Required | Number of shares. Must be greater than zero, except on split rows from older backups (see [Stock splits](#stock-splits)). |
 | Cost Basis | Optional | Price paid per share. Leave blank or use `0` for shares you received for free. Leave blank on `SELL` rows to use your average cost (see [Sales](#sales)). |
 | Sale Price | Optional | Price received per share. Only used for `SELL` rows. |
 | Currency | Optional | Currency of the prices, such as `USD`. Defaults to the currency the symbol trades in (see [Currencies](#currencies)). |
-| Split | Optional | `TRUE` if the row records shares added or removed by a stock split. Defaults to `FALSE`. |
+| Split | Optional | Only found in backups from older versions, which recorded a stock split as its own row (see [Stock splits](#stock-splits)). Leave it out of new files. Defaults to `FALSE`. |
 | Reinvested Dividend | Optional | `TRUE` if the row is a `BUY` paid for with a dividend. Defaults to `FALSE`. |
 | Date | Required | Trade date, such as `2024-03-15`. Excel date cells work too. Dates before 1970-01-01 or in the future aren't accepted. |
 | Created, Updated | Optional | Included in exports for reference. Ignored on import. |
@@ -95,11 +95,9 @@ You don't need rows for cash dividends. Investbrain works out dividends earned f
 
 ### Stock splits
 
-Record a split as a `BUY` row with Split set to `TRUE` and a Cost Basis of `0`. Set Quantity to the number of extra shares you received. For example, a 2-for-1 split of 10 shares is a split row with a Quantity of 10.
+You don't need rows for splits. Enter each transaction's Quantity and prices as your broker shows them today, already adjusted for every split since the trade. Investbrain applies splits that happen after the import by adjusting your earlier transactions (see [Stock splits](getting-started.md#stock-splits)), and doesn't go back and apply earlier ones.
 
-For a reverse split, use a negative Quantity for the shares you gave up. For example, a 1-for-10 reverse split of 100 shares is a split row with a Quantity of -90. Split rows can't have a Quantity of zero.
-
-Include rows for every split that happened while you held the shares. Investbrain detects splits automatically only for dates after the import, so it won't add earlier ones for you.
+Older versions of Investbrain recorded a split as its own row, with Split set to `TRUE`, a Cost Basis of `0`, and the shares added (or, for a reverse split, a negative number of shares removed) as the Quantity. Backups that contain these rows still import, and the rows count toward your shares as before.
 
 ### Sales
 
