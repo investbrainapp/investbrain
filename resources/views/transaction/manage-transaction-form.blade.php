@@ -4,6 +4,7 @@ use App\Interfaces\MarketData\MarketDataInterface;
 use App\Models\Currency;
 use App\Models\MarketData;
 use App\Models\Portfolio;
+use App\Models\Split;
 use App\Models\Transaction;
 use App\Rules\QuantityValidationRule;
 use App\Rules\SymbolValidationRule;
@@ -11,6 +12,7 @@ use App\Traits\Toast;
 use App\Traits\WithTrimStrings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Volt\Component;
 
@@ -202,6 +204,40 @@ new class extends Component
         });
     }
 
+    /**
+     * Tells the user how stock splits relate to the numbers in the form: either that this transaction was
+     * already restated for a split, or that the symbol has split since the date so post-split numbers are expected.
+     */
+    #[Computed]
+    public function splitNotice(): ?string
+    {
+        $appliedSplits = $this->transaction?->splits ?? collect();
+
+        if ($appliedSplits->isNotEmpty()) {
+
+            return __('Quantity and prices were adjusted for stock splits: :splits', [
+                'splits' => $appliedSplits
+                    ->map(fn (Split $split) => $split->ratioLabel().' ('.$split->date->format('F j, Y').')')
+                    ->join(', '),
+            ]);
+        }
+
+        if (empty($this->symbol) || ! $this->pastTransactionDate()) {
+            return null;
+        }
+
+        $symbol = strtoupper(trim($this->symbol));
+
+        $hasSplitSince = Split::where('symbol', $symbol)
+            ->whereDate('date', '>', $this->date)
+            ->whereDate('date', '<=', now()->toDateString())
+            ->exists();
+
+        return $hasSplitSince
+            ? __(':symbol has split since this date. Enter the quantity and price as your broker shows them today, already adjusted for splits.', ['symbol' => $symbol])
+            : null;
+    }
+
     public function update()
     {
         $this->authorize('fullAccess', $this->transaction->portfolio);
@@ -271,6 +307,10 @@ new class extends Component
         ]" wire:model.live="transaction_type" />
         
         <x-ui.datetime label="{{ __('Transaction Date') }}" wire:model.live.debounce.500ms="date" min="{{ \App\Models\Transaction::EARLIEST_DATE }}" required />
+
+        @if($this->splitNotice)
+            <div class="text-xs text-gray-400 -mt-2" data-test="split-notice">{{ $this->splitNotice }}</div>
+        @endif
         
         <x-ui.input label="{{ __('Quantity') }}" type="number" step="any" wire:model="quantity" required />
         

@@ -587,6 +587,8 @@
     ":amount total": ":amount total",
     "Cost basis entry": "Cost basis entry",
     "That's more than 20% above the current price. Did you enter the total cost?": "That's more than 20% above the current price. Did you enter the total cost?",
+    "Quantity and prices were adjusted for stock splits: :splits": "Quantity and prices were adjusted for stock splits: :splits",
+    ":symbol has split since this date. Enter the quantity and price as your broker shows them today, already adjusted for splits.": ":symbol has split since this date. Enter the quantity and price as your broker shows them today, already adjusted for splits.",
     "Use total": "Use total",
     "Summary": "Summary",
     "No alerts match these filters": "No alerts match these filters",
