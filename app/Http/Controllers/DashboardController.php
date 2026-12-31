@@ -19,10 +19,11 @@ class DashboardController extends Controller
         $runTour = $tour->shouldBeOffered($request->user());
 
         if ($runTour) {
-            // the sample is normally ready by now; this makes it, or waits for it, when it isn't
-            $tour->prepareSamplePortfolio($request->user());
-
             $tour->markAsSeen($request->user());
+
+            if ($request->user()->portfolios()->doesntExist()) {
+                $tour->createSamplePortfolio($request->user());
+            }
         }
 
         // the top performers list shows each holding's market data and portfolio

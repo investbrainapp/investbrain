@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Jobs\CreateSamplePortfolioJob;
 use App\Models\ConnectedAccount;
 use App\Models\User;
 use App\Notifications\VerifyConnectedAccountNotification;
@@ -108,8 +107,6 @@ class ConnectedAccountController extends Controller
             $connected_account->user_id = $user->id;
             $connected_account->verified_at = now();
             $connected_account->save();
-
-            CreateSamplePortfolioJob::dispatch($user);
 
             Auth::login($user, true);
 

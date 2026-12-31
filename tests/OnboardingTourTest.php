@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Interfaces\MarketData\MarketDataInterface;
-use App\Jobs\CreateSamplePortfolioJob;
 use App\Models\Portfolio;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Mockery;
 use RuntimeException;
@@ -74,59 +72,6 @@ class OnboardingTourTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['AAPL', 'MSFT', 'VTI'], $sample->holdings()->pluck('symbol')->all());
         $this->assertGreaterThan(0, $sample->daily_change()->count());
-    }
-
-    public function test_registering_queues_a_sample_portfolio_for_the_new_user(): void
-    {
-        Queue::fake();
-        auth()->logout();
-
-        $this->post('/register', [
-            'name' => 'New User',
-            'email' => 'new@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
-
-        $newUser = User::where('email', 'new@example.com')->sole();
-
-        Queue::assertPushed(CreateSamplePortfolioJob::class, fn (CreateSamplePortfolioJob $job) => $job->user->is($newUser));
-    }
-
-    public function test_a_sample_portfolio_made_in_the_background_waits_for_the_tour(): void
-    {
-        CreateSamplePortfolioJob::dispatchSync($this->user);
-
-        $sample = $this->user->portfolios()->sole();
-
-        // another page first: the sample is still waiting for the tour
-        $this->get(route('transaction.index'))->assertOk();
-
-        $this->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee('Skip tour')
-            ->assertSee('This sample portfolio has a few holdings');
-
-        $this->assertSame([$sample->id], Portfolio::pluck('id')->all());
-    }
-
-    public function test_no_sample_portfolio_is_made_in_the_background_for_a_user_with_a_portfolio(): void
-    {
-        $portfolio = Portfolio::factory()->create();
-
-        CreateSamplePortfolioJob::dispatchSync($this->user);
-
-        $this->assertSame([$portfolio->id], Portfolio::pluck('id')->all());
-    }
-
-    public function test_no_sample_portfolio_is_made_in_the_background_once_the_tour_has_run(): void
-    {
-        $this->get(route('dashboard'))->assertSee('Skip tour');
-        Livewire::test('partials.onboarding-tour')->call('finish');
-
-        CreateSamplePortfolioJob::dispatchSync($this->user);
-
-        $this->assertSame(0, Portfolio::count());
     }
 
     public function test_a_user_with_a_portfolio_tours_it_instead_of_a_sample(): void
