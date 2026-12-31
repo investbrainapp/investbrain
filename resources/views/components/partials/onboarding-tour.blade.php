@@ -130,7 +130,7 @@ new class extends Component
                 })),
                 // the step counter sits beside the title, and every stop but the last offers a way out
                 onPopoverRender: (popover, { state }) => {
-                    popover.title.append(popover.progress);
+                    popover.title.append(' ', popover.progress);
 
                     if (state.activeIndex === this.steps.length - 1) {
                         return;
