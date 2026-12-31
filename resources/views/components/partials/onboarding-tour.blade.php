@@ -36,7 +36,7 @@ new class extends Component
             [
                 'element' => '[data-tour="transactions"]',
                 'title' => __('Transactions'),
-                'description' => __('Record each buy and sell as a transaction, here or from inside a portfolio. Your holdings, figures and charts are all worked out from your transactions.'),
+                'description' => __('Record each buy and sell as a transaction, here or from inside a portfolio. Your holdings, figures and charts are all calculated from your transactions.'),
             ],
             [
                 'element' => '[data-tour="figures"]',
