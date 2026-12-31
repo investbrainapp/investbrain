@@ -30,7 +30,7 @@ class HoldingResource extends JsonResource
             'splits_synced_at' => $this->splits_synced_at,
             'total_market_value' => $this->total_market_value,
             'market_gain_dollars' => $this->market_gain_dollars,
-            'market_gain_percent' => $this->market_gain_percent,
+            'market_gain_percent' => is_null($this->market_gain_percent) ? null : round($this->market_gain_percent, 2),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

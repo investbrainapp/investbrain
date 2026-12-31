@@ -1122,7 +1122,7 @@
             "example": 9072.36,
             "readOnly": true,
             "nullable": true,
-            "description": "Included when fetching a single holding, and in the holdings of `GET /portfolio` list results. Currently `null` in `GET /holding` list results."
+            "description": "What the holding is worth at the latest price, in the holding's own currency (see `currency`), not your display currency."
           },
           "market_gain_dollars": {
             "type": "number",
@@ -1130,7 +1130,7 @@
             "example": 7877.76,
             "readOnly": true,
             "nullable": true,
-            "description": "Included when fetching a single holding, and in the holdings of `GET /portfolio` list results. Currently `null` in `GET /holding` list results."
+            "description": "Unrealized gain or loss at the latest price, in the holding's own currency (see `currency`), not your display currency."
           },
           "market_gain_percent": {
             "type": "number",
@@ -1138,7 +1138,7 @@
             "example": 85.75,
             "readOnly": true,
             "nullable": true,
-            "description": "Included when fetching a single holding, and in the holdings of `GET /portfolio` list results. Currently `null` in `GET /holding` list results."
+            "description": "Unrealized gain or loss as a percentage of cost basis, rounded to two decimal places."
           },
           "created_at": {
             "type": "string",
@@ -1585,6 +1585,12 @@
               "-realized_gain_dollars",
               "dividends_earned",
               "-dividends_earned",
+              "total_market_value",
+              "-total_market_value",
+              "market_gain_dollars",
+              "-market_gain_dollars",
+              "market_gain_percent",
+              "-market_gain_percent",
               "created_at",
               "-created_at",
               "updated_at",
@@ -1592,7 +1598,7 @@
             ]
           }
         },
-        "description": "Comma-separated columns to sort by. Prefix a column with `-` to sort it in descending order (e.g. `sort=-date,symbol`). Unsupported columns return a 422 validation error. Without `sort`, results come back in no particular order, so pass `sort` if you need a stable order across pages."
+        "description": "Comma-separated columns to sort by. Prefix a column with `-` to sort it in descending order (e.g. `sort=-date,symbol`). Unsupported columns return a 422 validation error. Market values and gains sort by their figure in each holding's own currency, with no currency conversion. Without `sort`, results come back in no particular order, so pass `sort` if you need a stable order across pages."
       },
       "holdingFilter": {
         "in": "query",

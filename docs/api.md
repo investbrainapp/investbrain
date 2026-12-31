@@ -83,6 +83,8 @@ Using a sort or filter that isn't supported for that endpoint returns a `422` va
 
 Without `sort`, results come back in no particular order. If you page through results, pass `sort` so the order stays the same from page to page.
 
+A holding's `total_market_value` and `market_gain_dollars` are in that holding's own currency (its `currency` field), not your display currency, so convert them before adding up holdings in different currencies. You can sort holdings by these and by `market_gain_percent`, for example `sort=-total_market_value`; the sort compares the figures as they are, without converting currencies.
+
 List responses look like this (`links` and `meta` are shortened here):
 
 ```json

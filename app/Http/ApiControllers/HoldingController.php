@@ -28,7 +28,7 @@ class HoldingController extends ApiController
                 AllowedFilter::exact('portfolio_id'),
                 AllowedFilter::exact('reinvest_dividends'),
             )
-            ->allowedSorts(AllowedSort::field('symbol', 'holdings.symbol'), 'quantity', 'average_cost_basis', 'total_cost_basis', 'realized_gain_dollars', 'dividends_earned', AllowedSort::field('created_at', 'holdings.created_at'), AllowedSort::field('updated_at', 'holdings.updated_at'))
+            ->allowedSorts(AllowedSort::field('symbol', 'holdings.symbol'), 'quantity', 'average_cost_basis', 'total_cost_basis', 'realized_gain_dollars', 'dividends_earned', 'total_market_value', 'market_gain_dollars', 'market_gain_percent', AllowedSort::field('created_at', 'holdings.created_at'), AllowedSort::field('updated_at', 'holdings.updated_at'))
             ->orderBy('holdings.id')
             ->paginate($this->itemsPerPage($request))
             ->withQueryString();

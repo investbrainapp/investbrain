@@ -338,7 +338,22 @@ class InvestbrainServerTest extends TestCase
             ->assertOk()
             ->assertSee('"total_market_value":2301.9')
             ->assertSee('"market_gain_dollars":801.9')
-            ->assertSee('"market_gain_percent":53.4');
+            ->assertSee('"market_gain_percent":53.46,');
+    }
+
+    public function test_can_sort_listed_holdings_by_market_value(): void
+    {
+        $this->actingAs($this->user);
+        Transaction::factory()->buy(1)->symbol('AAPL')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy(3)->symbol('GOOG')->portfolio($this->portfolio->id)->create();
+        Transaction::factory()->buy(2)->symbol('MSFT')->portfolio($this->portfolio->id)->create();
+
+        InvestbrainServer::actingAs($this->user)
+            ->tool(ListHoldingsTool::class, ['sort' => '-total_market_value', 'items_per_page' => 1])
+            ->assertOk()
+            ->assertSee('"symbol":"GOOG"')
+            ->assertDontSee('"symbol":"AAPL"')
+            ->assertDontSee('"symbol":"MSFT"');
     }
 
     public function test_can_narrow_listed_holdings(): void
