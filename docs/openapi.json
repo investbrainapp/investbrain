@@ -1279,12 +1279,6 @@
             "type": "number",
             "description": "Price received per share. Send it with every `SELL`. Ignored on `BUY`."
           },
-          "split": {
-            "type": "boolean",
-            "example": false,
-            "readOnly": true,
-            "description": "`true` for transactions that older versions of Investbrain created to account for a stock split. Splits now adjust the `quantity`, `cost_basis` and `sale_price` of earlier transactions instead, so this is `false` on anything new."
-          },
           "reinvested_dividend": {
             "type": "boolean",
             "example": false,
@@ -1670,12 +1664,19 @@
             "format": "date",
             "readOnly": true
           },
-          "split_amount": {
+          "new_shares": {
             "type": "number",
             "format": "float",
             "example": 4,
             "readOnly": true,
-            "description": "New shares for each old share: `4` is a 4-for-1 split, `0.1` is a 1-for-10 reverse split."
+            "description": "How many shares replace every `old_shares` shares: `4` in a 4-for-1 split, `1` in a 1-for-10 reverse split."
+          },
+          "old_shares": {
+            "type": "number",
+            "format": "float",
+            "example": 1,
+            "readOnly": true,
+            "description": "How many shares are replaced by `new_shares` shares: `1` in a 4-for-1 split, `10` in a 1-for-10 reverse split."
           }
         }
       },
@@ -1922,9 +1923,6 @@
               "type": "string",
               "example": "USD",
               "description": "Currency the transaction is recorded in"
-            },
-            "split": {
-              "type": "boolean"
             },
             "reinvested_dividend": {
               "type": "boolean"

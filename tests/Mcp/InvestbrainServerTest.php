@@ -433,15 +433,15 @@ class InvestbrainServerTest extends TestCase
         Transaction::factory()->buy()->yearsAgo()->symbol('ACME')->portfolio($this->portfolio->id)->create();
         Transaction::factory()->buy()->lastMonth()->symbol('AAPL')->portfolio($this->portfolio->id)->create();
 
-        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(6), 'split_amount' => 10]);
-        Split::create(['symbol' => 'AAPL', 'date' => now()->subMonths(6), 'split_amount' => 4]);
+        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(6), 'new_shares' => 10, 'old_shares' => 1]);
+        Split::create(['symbol' => 'AAPL', 'date' => now()->subMonths(6), 'new_shares' => 4, 'old_shares' => 1]);
 
         InvestbrainServer::actingAs($this->user)
             ->tool(ListSplitsTool::class, [])
             ->assertOk()
             ->assertSee('"total":1')
             ->assertSee('"symbol":"ACME"')
-            ->assertSee('"split_amount":10');
+            ->assertSee('"new_shares":10');
 
         InvestbrainServer::actingAs($this->user)
             ->tool(ListSplitsTool::class, ['date_from' => now()->subMonths(3)->toDateString()])

@@ -20,7 +20,8 @@ class SplitResource extends JsonResource
             'id' => $this->id,
             'symbol' => $this->symbol,
             'date' => date_format($this->date, 'Y-m-d'),
-            'split_amount' => (float) $this->split_amount,
+            'new_shares' => $this->new_shares,
+            'old_shares' => $this->old_shares,
         ];
     }
 }

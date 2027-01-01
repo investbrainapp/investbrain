@@ -71,7 +71,7 @@ After the import finishes, Investbrain refreshes dividends for the imported hold
 | Cost Basis | Optional | Price paid per share. Leave blank or use `0` for shares you received for free. Leave blank on `SELL` rows to use your average cost (see [Sales](#sales)). |
 | Sale Price | Optional | Price received per share. Only used for `SELL` rows. |
 | Currency | Optional | Currency of the prices, such as `USD`. Defaults to the currency the symbol trades in (see [Currencies](#currencies)). |
-| Split | Optional | Only found in backups from older versions, which recorded a stock split as its own row (see [Stock splits](#stock-splits)). Leave it out of new files. Defaults to `FALSE`. |
+| Split | Optional | Only found in backups from older versions, which recorded a stock split as its own row (see [Stock splits](#stock-splits)). Exports no longer include it, and you should leave it out of new files. Defaults to `FALSE`. |
 | Reinvested Dividend | Optional | `TRUE` if the row is a `BUY` paid for with a dividend. Defaults to `FALSE`. |
 | Date | Required | Trade date, such as `2024-03-15`. Excel date cells work too. Dates before 1970-01-01 or in the future aren't accepted. |
 | Created, Updated | Optional | Included in exports for reference. Ignored on import. |
@@ -97,7 +97,7 @@ You don't need rows for cash dividends. Investbrain works out dividends earned f
 
 You don't need rows for splits. Enter each transaction's Quantity and prices as your broker shows them today, already adjusted for every split since the trade. Investbrain applies splits that happen after the import by adjusting your earlier transactions (see [Stock splits](getting-started.md#stock-splits)), and doesn't go back and apply earlier ones.
 
-Older versions of Investbrain recorded a split as its own row, with Split set to `TRUE`, a Cost Basis of `0`, and the shares added (or, for a reverse split, a negative number of shares removed) as the Quantity. Backups that contain these rows still import, and the rows count toward your shares as before.
+Older versions of Investbrain recorded a split as its own row, with Split set to `TRUE`, a Cost Basis of `0`, and the shares added (or, for a reverse split, a negative number of shares removed) as the Quantity. Backups that contain these rows still import, and the rows count toward your shares as before. Once imported, they are ordinary transactions and are no longer marked as splits.
 
 ### Sales
 

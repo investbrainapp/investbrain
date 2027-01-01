@@ -42,7 +42,6 @@ class Transaction extends Model
         'quantity',
         'cost_basis',
         'sale_price',
-        'split',
         'reinvested_dividend',
     ];
 
@@ -50,7 +49,6 @@ class Transaction extends Model
 
     protected $casts = [
         'date' => 'datetime',
-        'split' => 'boolean',
         'reinvested_dividend' => 'boolean',
         'quantity' => 'float',
         'cost_basis' => 'float',

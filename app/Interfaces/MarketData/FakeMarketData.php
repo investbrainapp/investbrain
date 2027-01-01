@@ -69,7 +69,8 @@ class FakeMarketData implements MarketDataInterface
             new Split([
                 'symbol' => $symbol,
                 'date' => now()->subMonths(12),
-                'split_amount' => 10,
+                'new_shares' => 10,
+                'old_shares' => 1,
             ]),
         ]);
     }

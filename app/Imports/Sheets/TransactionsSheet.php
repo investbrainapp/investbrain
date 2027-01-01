@@ -110,7 +110,7 @@ class TransactionsSheet extends ImportSheet
             'symbol' => ['required', 'string', ...SymbolValidationRule::formatRules()],
             'portfolio_id' => ['required', 'uuid'],
             'transaction_type' => ['required', 'in:BUY,SELL'],
-            // splits are recorded as a share adjustment, which is negative for reverse splits
+            // older backups recorded a split as a share adjustment, which is negative for reverse splits
             'quantity' => ['required', 'numeric', ($row['split'] ?? false) === true ? 'not_in:0' : 'gt:0'],
             'currency' => ['nullable', 'string', Rule::in($this->currencies())],
             'split' => ['boolean'],
@@ -174,7 +174,6 @@ class TransactionsSheet extends ImportSheet
                     'sale_price' => $transaction['sale_price'],
                     'cost_basis_base' => $cost_basis_base,
                     'sale_price_base' => $sale_price_base,
-                    'split' => $transaction['split'] ? 1 : 0,
                     'reinvested_dividend' => $transaction['reinvested_dividend'] ? 1 : 0,
                     'date' => $transaction['date'],
                 ];
@@ -193,7 +192,6 @@ class TransactionsSheet extends ImportSheet
                     'sale_price',
                     'cost_basis_base',
                     'sale_price_base',
-                    'split',
                     'reinvested_dividend',
                     'date',
                 ]

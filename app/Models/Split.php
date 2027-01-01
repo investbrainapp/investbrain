@@ -27,7 +27,8 @@ class Split extends Model
     protected $fillable = [
         'symbol',
         'date',
-        'split_amount',
+        'new_shares',
+        'old_shares',
     ];
 
     protected $hidden = [];
@@ -36,6 +37,8 @@ class Split extends Model
         'date' => 'datetime',
         'last_date' => 'datetime',
         'dividends_adjusted_at' => 'datetime',
+        'new_shares' => 'float',
+        'old_shares' => 'float',
     ];
 
     public function holdings(): HasMany
@@ -101,6 +104,8 @@ class Split extends Model
         // an announced split can still change, so it is picked up once it has taken effect
         $split_data = $split_data->reject(
             fn ($split) => Carbon::parse($split['date'])->isAfter(now()->endOfDay())
+                || $split->getNewShares() <= 0
+                || $split->getOldShares() <= 0
         );
 
         if ($split_data->isNotEmpty()) {
@@ -108,7 +113,13 @@ class Split extends Model
             // insert records
             (new self)->insertOrIgnore($split_data->map(function ($split) {
 
-                return [...$split, ...['id' => Str::uuid()->toString()]];
+                return [
+                    'id' => Str::uuid()->toString(),
+                    'symbol' => $split->getSymbol(),
+                    'date' => $split['date'],
+                    'new_shares' => $split->getNewShares(),
+                    'old_shares' => $split->getOldShares(),
+                ];
             })->values()->toArray());
         }
 
@@ -340,15 +351,14 @@ class Split extends Model
     }
 
     /**
-     * New shares for each old share as a whole number ratio, i.e. [10, 1] for a 10-for-1 split or
-     * [1, 10] for a 1-for-10 reverse split. Keeping both sides avoids rounding errors like
-     * 300 shares x 0.3333 = 99.99 shares.
+     * New shares and the old shares they replace, i.e. [10, 1] for a 10-for-1 split or [1, 10] for a
+     * 1-for-10 reverse split. Keeping both sides avoids rounding errors like 300 shares x 0.3333 = 99.99 shares.
      *
      * @return array{0: float, 1: float}
      */
     public function shareRatio(): array
     {
-        return self::toRatio((float) $this->split_amount);
+        return [(float) $this->new_shares, (float) $this->old_shares];
     }
 
     /**
@@ -362,10 +372,11 @@ class Split extends Model
     }
 
     /**
-     * Finds the simplest whole number ratio for a split amount.
+     * Finds the simplest whole number ratio for a split given as one number (new shares for each old share),
+     * for market data providers that don't report both sides and for splits saved by older versions.
      *
-     * Older versions stored split amounts to four decimal places (0.3333 for a 1-for-3 reverse split),
-     * so an amount with that few decimals also matches a ratio it could have been rounded from.
+     * Such a number is often rounded to four decimal places (0.3333 for a 1-for-3 reverse split), so one
+     * with that few decimals also matches a ratio it could have been rounded from.
      *
      * @return array{0: float, 1: float}
      */

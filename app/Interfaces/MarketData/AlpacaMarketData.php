@@ -128,7 +128,8 @@ class AlpacaMarketData implements MarketDataInterface
                 return new Split([
                     'symbol' => $symbol,
                     'date' => Carbon::parse(Arr::get($split, 'ex_date')),
-                    'split_amount' => Arr::get($split, 'new_rate') / Arr::get($split, 'old_rate'),
+                    'new_shares' => (float) Arr::get($split, 'new_rate'),
+                    'old_shares' => (float) Arr::get($split, 'old_rate'),
                 ]);
             });
     }

@@ -88,7 +88,10 @@ Returned by `quote()`. This is what's stored in the `market_data` table and show
 | --- | --- | --- |
 | `symbol` | string | |
 | `date` | string or DateTime | The date the split took effect. |
-| `split_amount` | int or float | **New shares per old share.** A 4-for-1 split is `4`; a 1-for-10 reverse split is `0.1`. If your source gives "from" and "to" factors, use `to / from`. |
+| `new_shares` | int or float | How many shares replace every `old_shares` shares. A 4-for-1 split is `4`; a 1-for-10 reverse split is `1`. |
+| `old_shares` | int or float | How many shares are replaced. A 4-for-1 split is `1`; a 1-for-10 reverse split is `10`. |
+
+Pass the two numbers as your source gives them (often called "to" and "from" factors) rather than dividing them yourself, so a ratio like 1-for-3 stays exact. If your source only gives one number (new shares per old share, such as `4` or `0.3333`), pass it as `split_amount` instead of the two keys, and Investbrain works out the closest whole number ratio.
 
 ### `Ohlc`
 

@@ -187,7 +187,7 @@ class TransactionsTest extends ApiTestCase
             ->getJson(route('api.transaction.index', ['filter' => ['cost_basis' => '100']]));
 
         $response->assertUnprocessable()
-            ->assertJsonValidationErrors(['filter' => 'The filter field may only contain: symbol, portfolio_id, transaction_type, currency, split, reinvested_dividend, date_from, date_to.']);
+            ->assertJsonValidationErrors(['filter' => 'The filter field may only contain: symbol, portfolio_id, transaction_type, currency, reinvested_dividend, date_from, date_to.']);
     }
 
     public function test_rejects_search_that_is_not_a_string()

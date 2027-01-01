@@ -558,7 +558,6 @@ class ImportExportTest extends TestCase
         $this->assertSame('BUY', $transaction->transaction_type);
         $this->assertSame(150.5, $transaction->cost_basis);
         $this->assertSame('2024-01-01', $transaction->date->toDateString());
-        $this->assertFalse($transaction->split);
         $this->assertTrue($transaction->reinvested_dividend);
     }
 

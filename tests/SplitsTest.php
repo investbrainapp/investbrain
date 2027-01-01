@@ -13,9 +13,11 @@ use App\Models\Portfolio;
 use App\Models\Split;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
@@ -126,13 +128,21 @@ class SplitsTest extends TestCase
 
     public function test_reverse_split_reduces_shares_and_raises_cost(): void
     {
+        // a provider that only gives the split as one rounded number, for a 1-for-3 reverse split
+        $this->app->bind(MarketDataInterface::class, fn () => new class extends FakeMarketData
+        {
+            public function splits(string $symbol, $startDate, $endDate): Collection
+            {
+                return collect([
+                    new SplitData(['symbol' => $symbol, 'date' => now()->subMonths(2), 'split_amount' => 0.3333]),
+                ]);
+            }
+        });
+
         $transaction = $this->buy(300, 2, now()->subYears(3));
         $this->holdingHasNotSyncedSplits();
 
-        // stored the way older versions rounded a 1-for-3 reverse split
-        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(2), 'split_amount' => 0.3333]);
-
-        Split::syncToTransactions('ACME');
+        Split::refreshSplitData('ACME');
 
         $transaction->refresh();
         $holding = $this->holding();
@@ -148,7 +158,7 @@ class SplitsTest extends TestCase
         $transaction = $this->buy(15, 2, now()->subYears(3));
         $this->holdingHasNotSyncedSplits();
 
-        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(2), 'split_amount' => 0.1]);
+        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(2), 'new_shares' => 1, 'old_shares' => 10]);
 
         Split::syncToTransactions('ACME');
 
@@ -162,7 +172,7 @@ class SplitsTest extends TestCase
             public function splits(string $symbol, $startDate, $endDate): Collection
             {
                 return collect([
-                    new SplitData(['symbol' => $symbol, 'date' => now()->addWeek(), 'split_amount' => 10]),
+                    new SplitData(['symbol' => $symbol, 'date' => now()->addWeek(), 'new_shares' => 10, 'old_shares' => 1]),
                 ]);
             }
         });
@@ -228,6 +238,9 @@ class SplitsTest extends TestCase
     {
         $transaction = $this->buy(10, 100, now()->subYears(3));
         $entered_after_split = $this->buy(50, 11, now()->subYears(2));
+
+        // the column older versions marked their split transactions with, which is dropped once they are converted
+        Schema::table('transactions', fn (Blueprint $table) => $table->boolean('split')->default(false));
 
         // what older versions created for the 10-for-1 split, counting only the first purchase
         $legacy = Transaction::factory()->buy(90)->costBasis(0)->date(now()->subYear()->toDateString())

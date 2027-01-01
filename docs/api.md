@@ -118,7 +118,7 @@ Three read-only endpoints cover what has happened to your portfolios over time. 
 | Endpoint | Returns |
 | --- | --- |
 | `GET /dividend` | The dividends your portfolios received: one entry per portfolio, symbol, and payment date, with the dividend per share, the shares owned that day, and the total received. Amounts are in the dividend's own currency. Dividends paid while a portfolio owned no shares are left out. Filter by `symbol`, `portfolio_id`, `date_from`, and `date_to`. |
-| `GET /split` | Stock splits of symbols you owned at the time, with `split_amount` as the new shares for each old share (`4` is a 4-for-1 split, `0.1` is a 1-for-10 reverse split). Filter by `symbol`, `portfolio_id`, `date_from`, and `date_to`. |
+| `GET /split` | Stock splits of symbols you owned at the time, as `new_shares` for every `old_shares` (`4` and `1` is a 4-for-1 split, `1` and `10` is a 1-for-10 reverse split). Filter by `symbol`, `portfolio_id`, `date_from`, and `date_to`. |
 | `GET /portfolio/{id}/performance` | One entry per weekday since the portfolio's first transaction: market value, cost basis, unrealized gain, realized gain, and dividends earned up to that day, converted to your display currency. Filter by `date_from` and `date_to`. |
 
 For example, to read a portfolio's performance for the first quarter, oldest day first:
