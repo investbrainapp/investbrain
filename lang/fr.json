@@ -587,6 +587,8 @@
     ":amount total": ":amount au total",
     "Cost basis entry": "Saisie du coût de base",
     "That's more than 20% above the current price. Did you enter the total cost?": "C'est plus de 20 % au-dessus du cours actuel. Avez-vous saisi le coût total ?",
+    "Quantity and prices were adjusted for stock splits: :splits": "La quantité et les prix ont été ajustés pour les divisions d'actions : :splits",
+    ":symbol has split since this date. Enter the quantity and price as your broker shows them today, already adjusted for splits.": ":symbol a été divisé depuis cette date. Saisissez la quantité et le prix tels que votre courtier les affiche aujourd'hui, déjà ajustés des divisions.",
     "Use total": "Utiliser le total",
     "Summary": "Résumé",
     "No alerts match these filters": "Aucune alerte ne correspond à ces filtres",

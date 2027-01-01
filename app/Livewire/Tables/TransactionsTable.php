@@ -83,7 +83,7 @@ class TransactionsTable extends Component implements HasActions, HasSchemas, Has
                     ->sortable()
                     ->html()
                     ->formatStateUsing(fn ($state, $record) => view('components.ui.badge', [
-                        'value' => $record->split ? 'SPLIT' : ($record->reinvested_dividend ? 'REINVEST' : $record->transaction_type),
+                        'value' => $record->reinvested_dividend ? 'REINVEST' : $record->transaction_type,
                         'class' => ($record->transaction_type == 'BUY' ? 'badge-success' : 'badge-error').' badge-sm mr-3',
                     ])->render()),
                 TextColumn::make('quantity')

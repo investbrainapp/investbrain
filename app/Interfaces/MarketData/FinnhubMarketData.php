@@ -8,21 +8,24 @@ use App\Interfaces\MarketData\Types\Dividend;
 use App\Interfaces\MarketData\Types\Ohlc;
 use App\Interfaces\MarketData\Types\Quote;
 use App\Interfaces\MarketData\Types\Split;
+use Finnhub\Api\DefaultApi;
+use Finnhub\Configuration;
 use Finnhub\ObjectSerializer;
+use GuzzleHttp\Client;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class FinnhubMarketData implements MarketDataInterface
 {
-    public \Finnhub\Api\DefaultApi $client;
+    public DefaultApi $client;
 
     public function __construct()
     {
 
-        $this->client = new \Finnhub\Api\DefaultApi(
-            new \GuzzleHttp\Client,
-            \Finnhub\Configuration::getDefaultConfiguration()->setApiKey('token', config('finnhub.key'))
+        $this->client = new DefaultApi(
+            new Client,
+            Configuration::getDefaultConfiguration()->setApiKey('token', config('finnhub.key'))
         );
     }
 
@@ -97,7 +100,8 @@ class FinnhubMarketData implements MarketDataInterface
             return new Split([
                 'symbol' => $symbol,
                 'date' => Carbon::parse(Arr::get($split, 'date')),
-                'split_amount' => Arr::get($split, 'toFactor') / Arr::get($split, 'fromFactor'),
+                'new_shares' => (float) Arr::get($split, 'toFactor'),
+                'old_shares' => (float) Arr::get($split, 'fromFactor'),
             ]);
         });
     }

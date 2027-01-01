@@ -15,7 +15,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list-splits')]
-#[Description('List the stock splits of symbols the authenticated user already owned when the split happened, newest first. split_amount is the new shares per old share: 10 is a 10-for-1 split, 0.1 is a 1-for-10 reverse split. Can be narrowed to a portfolio, a symbol, or a range of dates.')]
+#[Description('List the stock splits of symbols the authenticated user already owned when the split happened, newest first. Each split gives new_shares for every old_shares: 10 and 1 is a 10-for-1 split, 1 and 10 is a 1-for-10 reverse split. Can be narrowed to a portfolio, a symbol, or a range of dates.')]
 #[IsReadOnly]
 class ListSplitsTool extends Tool
 {

@@ -29,9 +29,9 @@ class SplitsTest extends ApiTestCase
         Transaction::factory()->buy()->yearsAgo()->symbol('ACME')->create();
         Transaction::factory()->buy()->lastMonth()->symbol('AAPL')->create();
 
-        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(6), 'split_amount' => 10]);
-        Split::create(['symbol' => 'AAPL', 'date' => now()->subMonths(6), 'split_amount' => 4]);
-        Split::create(['symbol' => 'GOOG', 'date' => now()->subMonths(6), 'split_amount' => 20]);
+        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(6), 'new_shares' => 10, 'old_shares' => 1]);
+        Split::create(['symbol' => 'AAPL', 'date' => now()->subMonths(6), 'new_shares' => 4, 'old_shares' => 1]);
+        Split::create(['symbol' => 'GOOG', 'date' => now()->subMonths(6), 'new_shares' => 20, 'old_shares' => 1]);
 
         // AAPL split before it was bought, and GOOG was never owned
         $this->getJson(route('api.split.index'))
@@ -39,7 +39,8 @@ class SplitsTest extends ApiTestCase
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.symbol', 'ACME')
             ->assertJsonPath('data.0.date', now()->subMonths(6)->toDateString())
-            ->assertJsonPath('data.0.split_amount', 10);
+            ->assertJsonPath('data.0.new_shares', 10)
+            ->assertJsonPath('data.0.old_shares', 1);
     }
 
     public function test_can_filter_splits_by_portfolio_symbol_and_date(): void
@@ -50,16 +51,16 @@ class SplitsTest extends ApiTestCase
         Transaction::factory()->buy()->yearsAgo()->portfolio($portfolio->id)->symbol('ACME')->create();
         Transaction::factory()->buy()->yearsAgo()->portfolio($other_portfolio->id)->symbol('AAPL')->create();
 
-        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(6), 'split_amount' => 10]);
-        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(2), 'split_amount' => 0.5]);
-        Split::create(['symbol' => 'AAPL', 'date' => now()->subMonths(6), 'split_amount' => 4]);
+        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(6), 'new_shares' => 10, 'old_shares' => 1]);
+        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(2), 'new_shares' => 1, 'old_shares' => 2]);
+        Split::create(['symbol' => 'AAPL', 'date' => now()->subMonths(6), 'new_shares' => 4, 'old_shares' => 1]);
 
         $list = fn (array $filter) => $this->getJson(route('api.split.index', ['filter' => $filter]))->assertOk();
 
-        $list([])->assertJsonPath('data.*.split_amount', [0.5, 4, 10]);
+        $list([])->assertJsonPath('data.*.new_shares', [1, 4, 10]);
         $list(['portfolio_id' => $other_portfolio->id])->assertJsonPath('data.*.symbol', ['AAPL']);
         $list(['symbol' => 'ACME'])->assertJsonPath('meta.total', 2);
-        $list(['date_from' => now()->subMonths(3)->toDateString()])->assertJsonPath('data.*.split_amount', [0.5]);
+        $list(['date_from' => now()->subMonths(3)->toDateString()])->assertJsonPath('data.*.old_shares', [2]);
         $list(['date_to' => now()->subMonths(3)->toDateString()])->assertJsonPath('meta.total', 2);
     }
 
@@ -67,7 +68,7 @@ class SplitsTest extends ApiTestCase
     {
         $this->actingAs($this->user);
         Transaction::factory()->buy()->yearsAgo()->symbol('ACME')->create();
-        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(6), 'split_amount' => 10]);
+        Split::create(['symbol' => 'ACME', 'date' => now()->subMonths(6), 'new_shares' => 10, 'old_shares' => 1]);
 
         $this->actingAs(User::factory()->create())
             ->getJson(route('api.split.index'))

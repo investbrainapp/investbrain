@@ -176,7 +176,7 @@
                     <x-ui.list-item :item="$split" no-separator no-hover>
                         <x-slot:value>
         
-                        1:{{ $split->split_amount }}
+                        {{ $split->ratioLabel() }}
 
                         </x-slot:value>
                         <x-slot:sub-value>

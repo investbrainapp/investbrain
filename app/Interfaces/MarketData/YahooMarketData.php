@@ -89,12 +89,13 @@ class YahooMarketData implements MarketDataInterface
 
         return collect($this->client->getHistoricalSplitData($symbol, $startDate, $endDate))
             ->map(function ($split) use ($symbol) {
-                $split_amount = explode(':', $split->getStockSplits());
+                [$new_shares, $old_shares] = explode(':', $split->getStockSplits());
 
                 return new Split([
                     'symbol' => $symbol,
                     'date' => $split->getDate(),
-                    'split_amount' => $split_amount[0] / $split_amount[1],
+                    'new_shares' => (float) $new_shares,
+                    'old_shares' => (float) $old_shares,
                 ]);
             });
     }

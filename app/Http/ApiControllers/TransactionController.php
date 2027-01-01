@@ -34,7 +34,6 @@ class TransactionController extends ApiController
                 AllowedFilter::exact('portfolio_id'),
                 AllowedFilter::exact('transaction_type'),
                 AllowedFilter::exact('currency', 'market_data.currency'),
-                AllowedFilter::exact('split'),
                 AllowedFilter::exact('reinvested_dividend'),
                 AllowedFilter::callback('date_from', fn (Builder $query, string $date) => $query->whereDate('transactions.date', '>=', $date)),
                 AllowedFilter::callback('date_to', fn (Builder $query, string $date) => $query->whereDate('transactions.date', '<=', $date)),

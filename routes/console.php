@@ -38,9 +38,9 @@ Schedule::command(EvaluateAiWatches::class)->dailyAt(Carbon::parse(config('inves
 Schedule::command(RefreshDividendData::class)->daily()->days([1, 3, 5]);
 
 /**
- * Refreshes split data for your holdings (and creates new transactions for new splits)
+ * Refreshes split data for your holdings (and adjusts existing transactions for new splits)
  */
-Schedule::command(RefreshSplitData::class)->weekly();
+Schedule::command(RefreshSplitData::class)->daily();
 
 /**
  * Periodically reconciles your holdings with transactions and dividends

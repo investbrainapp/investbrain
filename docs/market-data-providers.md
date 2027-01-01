@@ -21,7 +21,7 @@ Here's where the app calls each method:
 | `exists()` | `SymbolValidationRule` | When someone enters a symbol that isn't already in the `market_data` table |
 | `quote()` | `MarketData::getMarketData()` | When a symbol's stored quote is older than `MARKET_DATA_REFRESH` minutes |
 | `dividends()` | `Dividend::refreshDividendData()` | Three times a week, and after imports |
-| `splits()` | `Split::refreshSplitData()` | Weekly |
+| `splits()` | `Split::refreshSplitData()` | Daily |
 | `history()` | `Portfolio::syncDailyChanges()` | When a portfolio's daily history is rebuilt (past-dated transactions, imports, `sync:daily-change`) |
 
 ## The interface
@@ -88,7 +88,10 @@ Returned by `quote()`. This is what's stored in the `market_data` table and show
 | --- | --- | --- |
 | `symbol` | string | |
 | `date` | string or DateTime | The date the split took effect. |
-| `split_amount` | int or float | **New shares per old share.** A 4-for-1 split is `4`; a 1-for-10 reverse split is `0.1`. If your source gives "from" and "to" factors, use `to / from`. |
+| `new_shares` | int or float | How many shares replace every `old_shares` shares. A 4-for-1 split is `4`; a 1-for-10 reverse split is `1`. |
+| `old_shares` | int or float | How many shares are replaced. A 4-for-1 split is `1`; a 1-for-10 reverse split is `10`. |
+
+Pass the two numbers as your source gives them (often called "to" and "from" factors) rather than dividing them yourself, so a ratio like 1-for-3 stays exact. If your source only gives one number (new shares per old share, such as `4` or `0.3333`), pass it as `split_amount` instead of the two keys, and Investbrain works out the closest whole number ratio.
 
 ### `Ohlc`
 

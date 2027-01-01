@@ -103,11 +103,9 @@ new class extends Component
         >
             <x-slot:value class="flex items-center">
                 <x-ui.badge 
-                    :value="$transaction->split
-                        ? 'SPLIT'
-                        : ($transaction->reinvested_dividend
-                            ? 'REINVEST' 
-                            : $transaction->transaction_type)" 
+                    :value="$transaction->reinvested_dividend
+                        ? 'REINVEST'
+                        : $transaction->transaction_type" 
                     class="{{ $transaction->transaction_type == 'BUY' 
                         ? 'badge-success' 
                         : 'badge-error' }} badge-sm mr-3" 

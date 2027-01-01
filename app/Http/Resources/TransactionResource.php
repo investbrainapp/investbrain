@@ -25,7 +25,6 @@ class TransactionResource extends JsonResource
             'currency' => $this->market_data->currency,
             'cost_basis' => $this->cost_basis,
             'sale_price' => $this->sale_price,
-            'split' => $this->split,
             'reinvested_dividend' => $this->reinvested_dividend,
             'date' => date_format($this->date, 'Y-m-d'),
             'created_at' => $this->created_at,

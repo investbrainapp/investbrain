@@ -133,7 +133,8 @@ class TwelveDataMarketData implements MarketDataInterface
                 return new Split([
                     'symbol' => $symbol,
                     'date' => Arr::get($split, 'date'),
-                    'split_amount' => Arr::get($split, 'from_factor') / Arr::get($split, 'to_factor'),
+                    'new_shares' => (float) Arr::get($split, 'from_factor'),
+                    'old_shares' => (float) Arr::get($split, 'to_factor'),
                 ]);
             });
     }
