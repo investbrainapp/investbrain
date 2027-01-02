@@ -284,7 +284,7 @@ class InvestbrainServerTest extends TestCase
     public function test_can_update_transaction(): void
     {
         $this->actingAs($this->user);
-        $transaction = Transaction::factory()->create();
+        $transaction = Transaction::factory()->buy()->create();
 
         InvestbrainServer::actingAs($this->user)
             ->tool(UpdateTransactionTool::class, [
