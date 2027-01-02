@@ -95,6 +95,20 @@ class PortfoliosTest extends TestCase
             ->set('scopeOptions', [['id' => 'YTD', 'name' => 'Year to date', 'method' => 'subDays', 'args' => [1]]]);
     }
 
+    public function test_performance_chart_opens_on_one_year_in_the_first_half_of_the_year(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $portfolio = Portfolio::factory()->create();
+
+        foreach (['2026-01-01' => '1Y', '2026-06-30' => '1Y', '2026-07-01' => 'YTD', '2026-12-31' => 'YTD'] as $date => $scope) {
+            $this->travelTo(Carbon::parse($date)->midDay());
+
+            Livewire::withoutLazyLoading()
+                ->test('portfolio-performance-chart', ['portfolio' => $portfolio])
+                ->assertSet('scope', $scope);
+        }
+    }
+
     public function test_performance_chart_shows_every_day_for_up_to_a_year(): void
     {
         $this->actingAs(User::factory()->create());

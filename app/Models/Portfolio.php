@@ -295,8 +295,11 @@ class Portfolio extends Model
             });
         }
 
-        cache()->forget('graph-YTD-'.$this->id);
-        cache()->forget('graph-YTD-'.request()->user()?->id);
+        // the chart opens on either of these, depending on the time of year
+        foreach (['YTD', '1Y'] as $scope) {
+            cache()->forget('graph-'.$scope.'-'.$this->id);
+            cache()->forget('graph-'.$scope.'-'.request()->user()?->id);
+        }
     }
 
     protected function getMostRecentCloseData($history, $date, $i = 0, $max_attempts = 5)
