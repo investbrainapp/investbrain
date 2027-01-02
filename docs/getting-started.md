@@ -232,7 +232,7 @@ For a worked example and which exchange rate is used for each number, see [How m
 
 The dashboard and every portfolio page include a performance chart built from a daily snapshot of each portfolio's market value and cost basis.
 
-- Choose the time range from the drop-down: 1 month, 3 months, year to date, 1 year, 3 years, or all time.
+- Choose the time range from the drop-down: 1 month, 3 months, year to date, 1 year, 3 years, or all time. The chart opens on 1 year from January to June, and on year to date from July.
 - The chart shows **Market Gain** by default. Click **Market Value** or **Cost Basis** in the legend to show those lines too.
 - Snapshots are captured once every weekday. The time is set by `DAILY_CHANGE_TIME` (11 PM by default, see [Configuration](self-hosting.md#options)).
 - When you add or change a transaction dated in the past, the portfolio's history is re-built from the market data provider.

@@ -17,7 +17,7 @@ new #[Lazy] class extends Component
     public string $name = 'portfolio';
 
     #[Locked]
-    public string $scope = 'YTD';
+    public ?string $scope = null;
 
     #[Locked]
     public array $scopeOptions = [
@@ -36,7 +36,17 @@ new #[Lazy] class extends Component
     // methods
     public function mount()
     {
+        $this->scope ??= $this->defaultScope();
+
         $this->chartSeries = $this->generatePerformanceData();
+    }
+
+    /**
+     * Year to date has little or nothing to show early in the year, so the first half of the year starts on 1 year
+     */
+    protected function defaultScope(): string
+    {
+        return now()->month <= 6 ? '1Y' : 'YTD';
     }
 
     public function placeholder()
