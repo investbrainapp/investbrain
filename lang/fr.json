@@ -147,6 +147,7 @@
     "Quantity": "Quantité",
     "Quantity Owned": "Quantité détenue",
     "The quantity must not be greater than the available quantity.": "La quantité ne doit pas être supérieure à la quantité disponible.",
+    "This would leave fewer shares than were sold by :date.": "Il resterait alors moins d'actions que le nombre vendu au :date.",
     "Average Cost Basis": "Coût de base moyen",
     "Market Value": "Valeur marchande",
     "52 week": "52 semaines",

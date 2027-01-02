@@ -6,6 +6,7 @@ namespace App\Actions\Transaction;
 
 use App\Models\Portfolio;
 use App\Models\Transaction;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 
@@ -31,6 +32,11 @@ class UpdateTransaction
         // validating for the same reason as in CreateTransaction; a missing one is left for validation to report
         if ($portfolio) {
             Gate::authorize('fullAccess', $portfolio);
+        }
+
+        // the quantity rule only runs when there's a quantity, but moving a transaction can oversell too
+        if (Arr::hasAny($data, ['portfolio_id', 'symbol', 'transaction_type', 'date'])) {
+            $data += ['quantity' => $transaction->quantity];
         }
 
         $validated = Validator::make($data, $this->rules->build($data, $portfolio, $transaction))->validate();

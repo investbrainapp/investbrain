@@ -147,6 +147,7 @@
     "Quantity": "Cantidad",
     "Quantity Owned": "Cantidad de propiedad",
     "The quantity must not be greater than the available quantity.": "La cantidad no debe ser mayor que la cantidad disponible.",
+    "This would leave fewer shares than were sold by :date.": "Esto dejaría menos acciones de las vendidas hasta el :date.",
     "Average Cost Basis": "Costo Promedio",
     "Market Value": "Valor de Mercado",
     "52 week": "52 semanas",

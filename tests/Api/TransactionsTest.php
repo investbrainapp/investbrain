@@ -415,6 +415,102 @@ class TransactionsTest extends ApiTestCase
             ->assertJsonValidationErrors(['quantity']);
     }
 
+    public function test_cannot_sell_shares_that_a_later_sale_already_used()
+    {
+        $this->seed(CurrencySeeder::class);
+        $this->actingAs($this->user);
+
+        $this->makeTransaction('buy', 10, '2026-02-02');
+        $this->makeTransaction('sell', 8, '2026-06-01');
+
+        $data = [
+            'symbol' => 'AAPL',
+            'portfolio_id' => $this->portfolio->id,
+            'transaction_type' => 'SELL',
+            'quantity' => 3,
+            'currency' => 'USD',
+            'date' => '2026-03-02',
+            'sale_price' => 150,
+        ];
+
+        $this->postJson(route('api.transaction.store'), $data)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['quantity' => 'sold by 2026-06-01']);
+
+        $this->postJson(route('api.transaction.store'), ['quantity' => 2] + $data)->assertCreated();
+    }
+
+    /**
+     * @param  array<string, mixed>  $change
+     */
+    #[TestWith([['quantity' => 7]])]
+    #[TestWith([['date' => '2026-06-02']])]
+    #[TestWith([['symbol' => 'GOOG']])]
+    #[TestWith([['transaction_type' => 'SELL', 'sale_price' => 100]])]
+    public function test_cannot_change_a_buy_that_a_later_sale_depends_on(array $change)
+    {
+        $this->actingAs($this->user);
+
+        $buy = $this->makeTransaction('buy', 10, '2026-02-02');
+        $this->makeTransaction('sell', 8, '2026-06-01');
+
+        $this->putJson(route('api.transaction.update', $buy), $change)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['quantity']);
+    }
+
+    #[TestWith([['quantity' => 8]])]
+    #[TestWith([['date' => '2026-06-01']])]
+    #[TestWith([['symbol' => 'aapl', 'quantity' => 9]])]
+    public function test_can_change_a_buy_that_still_covers_a_later_sale(array $change)
+    {
+        $this->actingAs($this->user);
+
+        $buy = $this->makeTransaction('buy', 10, '2026-02-02');
+        $this->makeTransaction('sell', 8, '2026-06-01');
+
+        $this->putJson(route('api.transaction.update', $buy), $change)->assertOk();
+    }
+
+    public function test_cannot_move_a_sale_before_the_shares_were_bought()
+    {
+        $this->actingAs($this->user);
+
+        $this->makeTransaction('buy', 10, '2026-02-02');
+        $sale = $this->makeTransaction('sell', 8, '2026-06-01');
+
+        $this->putJson(route('api.transaction.update', $sale), ['date' => '2026-01-05'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['quantity']);
+    }
+
+    public function test_can_correct_a_holding_that_is_already_oversold()
+    {
+        $this->actingAs($this->user);
+
+        $buy = $this->makeTransaction('buy', 2, '2026-02-02');
+        $this->makeTransaction('sell', 8, '2026-06-01');
+
+        $this->putJson(route('api.transaction.update', $buy), ['quantity' => 5])->assertOk();
+    }
+
+    public function test_an_invalid_date_is_a_validation_error_on_the_date()
+    {
+        $this->actingAs($this->user);
+
+        $buy = $this->makeTransaction('buy', 10, '2026-02-02');
+
+        $this->putJson(route('api.transaction.update', $buy), ['date' => 'not a date'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['date'])
+            ->assertJsonMissingValidationErrors(['quantity']);
+    }
+
+    private function makeTransaction(string $type, float $quantity, string $date): Transaction
+    {
+        return Transaction::factory()->{$type}($quantity)->date($date)->portfolio($this->portfolio->id)->symbol('AAPL')->create();
+    }
+
     public function test_can_sell_shares_bought_on_the_same_day()
     {
         Artisan::call('db:seed', [
@@ -503,7 +599,7 @@ class TransactionsTest extends ApiTestCase
     {
         // create transaction (and portfolio)
         $this->actingAs($this->user);
-        $transaction = Transaction::factory()->create();
+        $transaction = Transaction::factory()->buy()->create();
 
         // share it
         $otherUser = User::factory()->create();
